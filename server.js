@@ -1,8 +1,4 @@
 const express = require("express");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
-const ffmpegPath = require("ffmpeg-static");
-const execFileAsync = promisify(execFile);
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -630,73 +626,150 @@ async function findPixeldrainEpisode(id) {
   return null;
 }
 
-// Runtime scanner: protected by a secret stored in Render's environment.
-// It probes the remote Pixeldrain media URL directly; it does not download full videos.
-async function inspectPixeldrainResponse(url) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      headers: { "Range": "bytes=0-0", "User-Agent": "NaruCannonRuntimeScanner/1.0" },
-      signal: controller.signal,
-      redirect: "follow"
-    });
-    const info = {
-      status: response.status,
-      statusText: response.statusText,
-      contentType: response.headers.get("content-type"),
-      contentLength: response.headers.get("content-length"),
-      contentRange: response.headers.get("content-range"),
-      acceptRanges: response.headers.get("accept-ranges"),
-      finalUrl: response.url
-    };
-    // Consume at most a tiny range response; never fetch the complete video here.
-    if (response.body) await response.body.cancel();
-    return info;
-  } catch (error) {
-    return { requestError: error.name + ": " + error.message };
-  } finally {
-    clearTimeout(timeout);
+// Runtime scanner: read MP4 movie-header metadata using small HTTP byte ranges.
+// This avoids native FFmpeg/FFprobe binaries and never downloads the full episode.
+async function fetchByteRange(url, start, end) {
+  const response = await fetch(url, {
+    headers: {
+      "Range": `bytes=${start}-${end}`,
+      "User-Agent": "NaruCannonRuntimeScanner/1.0"
+    },
+    signal: AbortSignal.timeout(20000)
+  });
+  if (response.status !== 206) {
+    await response.body?.cancel();
+    throw new Error(`Pixeldrain range request returned HTTP ${response.status}; expected 206`);
   }
+  const contentRange = response.headers.get("content-range") || "";
+  const match = contentRange.match(/^bytes (\d+)-(\d+)\/(\d+)$/i);
+  if (!match) {
+    await response.body?.cancel();
+    throw new Error(`Pixeldrain returned an invalid Content-Range: ${contentRange || "missing"}`);
+  }
+  const buffer = Buffer.from(await response.arrayBuffer());
+  return {
+    buffer,
+    rangeStart: Number(match[1]),
+    rangeEnd: Number(match[2]),
+    totalSize: Number(match[3]),
+    contentType: response.headers.get("content-type") || null
+  };
+}
+
+function readBoxHeader(buffer, offset, absoluteOffset = 0) {
+  if (offset + 8 > buffer.length) return null;
+  let size = buffer.readUInt32BE(offset);
+  const type = buffer.toString("ascii", offset + 4, offset + 8);
+  let headerSize = 8;
+  if (size === 1) {
+    if (offset + 16 > buffer.length) return null;
+    const large = buffer.readBigUInt64BE(offset + 8);
+    if (large > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    size = Number(large);
+    headerSize = 16;
+  } else if (size === 0) {
+    size = buffer.length - offset;
+  }
+  if (size < headerSize) return null;
+  return { type, size, headerSize, offset, absoluteOffset: absoluteOffset + offset };
+}
+
+function findMovieDuration(buffer, absoluteStart = 0) {
+  // Normal case: the buffer begins on an MP4 box boundary.
+  let offset = 0;
+  while (offset + 8 <= buffer.length) {
+    const box = readBoxHeader(buffer, offset, absoluteStart);
+    if (!box || offset + box.size > buffer.length) break;
+    if (box.type === "moov") {
+      const end = offset + box.size;
+      let childOffset = offset + box.headerSize;
+      while (childOffset + 8 <= end) {
+        const child = readBoxHeader(buffer, childOffset, absoluteStart);
+        if (!child || childOffset + child.size > end) break;
+        if (child.type === "mvhd") {
+          const p = childOffset + child.headerSize;
+          if (p + 20 > end) throw new Error("MP4 movie header is truncated");
+          const version = buffer[p];
+          let timescale, duration;
+          if (version === 1) {
+            if (p + 32 > end) throw new Error("MP4 version-1 movie header is truncated");
+            timescale = buffer.readUInt32BE(p + 20);
+            const raw = buffer.readBigUInt64BE(p + 24);
+            duration = Number(raw);
+          } else if (version === 0) {
+            timescale = buffer.readUInt32BE(p + 12);
+            duration = buffer.readUInt32BE(p + 16);
+          } else {
+            throw new Error(`Unsupported MP4 movie-header version: ${version}`);
+          }
+          if (!timescale || !Number.isFinite(duration) || duration <= 0) {
+            throw new Error("MP4 movie header contains an invalid duration");
+          }
+          return duration / timescale;
+        }
+        childOffset += child.size;
+      }
+    }
+    offset += box.size;
+  }
+
+  // Tail ranges may start mid-file, so locate a complete moov box by its type.
+  for (let i = 4; i <= buffer.length - 8; i++) {
+    if (buffer.toString("ascii", i, i + 4) !== "moov") continue;
+    const size32 = buffer.readUInt32BE(i - 4);
+    let boxStart = i - 4;
+    let headerSize = 8;
+    let boxSize = size32;
+    if (size32 === 1 && i + 12 <= buffer.length) {
+      const large = buffer.readBigUInt64BE(i + 4);
+      if (large > BigInt(Number.MAX_SAFE_INTEGER)) continue;
+      boxSize = Number(large);
+      headerSize = 16;
+    }
+    if (boxSize < headerSize || boxStart + boxSize > buffer.length) continue;
+    let childOffset = boxStart + headerSize;
+    const boxEnd = boxStart + boxSize;
+    while (childOffset + 8 <= boxEnd) {
+      const child = readBoxHeader(buffer, childOffset, absoluteStart);
+      if (!child || childOffset + child.size > boxEnd) break;
+      if (child.type === "mvhd") {
+        const p = childOffset + child.headerSize;
+        const version = buffer[p];
+        let timescale, duration;
+        if (version === 1 && p + 32 <= boxEnd) {
+          timescale = buffer.readUInt32BE(p + 20);
+          duration = Number(buffer.readBigUInt64BE(p + 24));
+        } else if (version === 0 && p + 20 <= boxEnd) {
+          timescale = buffer.readUInt32BE(p + 12);
+          duration = buffer.readUInt32BE(p + 16);
+        } else continue;
+        if (timescale && duration > 0) return duration / timescale;
+      }
+      childOffset += child.size;
+    }
+  }
+  return null;
 }
 
 async function probeRuntime(url) {
-  const responseCheck = await inspectPixeldrainResponse(url);
-  try {
-    // ffprobe-static is crashing with SIGSEGV on the Render instance.
-    // Use the separately packaged ffmpeg binary to read container metadata only.
-    // -t 0 prevents decoding/processing the full episode; no output file is created.
-    const { stderr } = await execFileAsync(ffmpegPath, [
-      "-hide_banner", "-v", "info",
-      "-user_agent", "NaruCannonRuntimeScanner/1.0",
-      "-rw_timeout", "60000000",
-      "-i", url,
-      "-t", "0",
-      "-f", "null", "-"
-    ], { timeout: 65000, maxBuffer: 2 * 1024 * 1024 });
-    const match = String(stderr || "").match(/Duration:\s*(\d{2,}):(\d{2}):(\d{2}(?:\.\d+)?)/i);
-    if (!match) {
-      const error = new Error("FFmpeg opened the URL but did not report a media duration");
-      error.responseCheck = responseCheck;
-      error.ffmpeg = { stderr: String(stderr || "").slice(0, 3000), code: null, signal: null };
-      throw error;
-    }
-    const seconds = Math.round(Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]));
-    if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("FFmpeg returned an invalid duration");
-    return { seconds, runtime: `${Math.round(seconds / 60)} min` };
-  } catch (error) {
-    error.responseCheck = error.responseCheck || responseCheck;
-    error.ffmpeg = error.ffmpeg || {
-      message: error.message,
-      code: error.code ?? null,
-      signal: error.signal ?? null,
-      killed: error.killed ?? false,
-      stdout: String(error.stdout || "").slice(0, 1200),
-      stderr: String(error.stderr || "").slice(0, 3000)
-    };
-    throw error;
+  const first = await fetchByteRange(url, 0, 4 * 1024 * 1024 - 1);
+  let seconds = findMovieDuration(first.buffer, first.rangeStart);
+  let method = "initial-range";
+  if (!seconds) {
+    const tailSize = Math.min(16 * 1024 * 1024, first.totalSize);
+    const tailStart = Math.max(0, first.totalSize - tailSize);
+    const tail = await fetchByteRange(url, tailStart, first.totalSize - 1);
+    seconds = findMovieDuration(tail.buffer, tail.rangeStart);
+    method = "tail-range";
   }
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error("Could not find a complete MP4 moov/mvhd duration header in the first 4 MB or final 16 MB. The file may use an unusually large metadata atom or a different container layout.");
+  }
+  return {
+    seconds: Math.round(seconds),
+    runtime: `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`,
+    method
+  };
 }
 
 app.get("/runtime-test", (req, res) => {
@@ -746,17 +819,8 @@ app.get("/admin/runtime-scan", async (req, res) => {
             id: ep.id,
             title: ep.title,
             error: error.message,
-            diagnostic: {
-              pixeldrain: error.responseCheck || null,
-              ffmpeg: error.ffmpeg || {
-                message: error.message,
-                code: error.code ?? null,
-                signal: error.signal ?? null,
-                stdout: String(error.stdout || "").slice(0, 1200),
-                stderr: String(error.stderr || "").slice(0, 3000)
-              }
-            },
-            exitCode: error.code ?? null
+            diagnostic: String(error.message || "Unknown MP4 metadata parsing error").trim().slice(0, 1800),
+            exitCode: null
           };
         }
       }));

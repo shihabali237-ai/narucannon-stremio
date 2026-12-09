@@ -1,7 +1,7 @@
 {
   "name": "narucannon-stremio",
   "version": "2.3.0",
-  "description": "NaruCannon Nuvio addon with Pixeldrain runtime scanner using ffmpeg metadata probing",
+  "description": "NaruCannon Nuvio addon with Pixeldrain byte-range MP4 runtime scanner",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -11,7 +11,6 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.2.1",
-    "ffmpeg-static": "5.3.0"
+    "express": "^5.2.1"
   }
 }
