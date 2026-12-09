@@ -624,12 +624,7 @@ async function findPixeldrainEpisode(id) {
       title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\d+\s+\(Sub\)\.mp4$/i, "").replace(/\s*\(Sub\)\.mp4$/i, "").replace(/\.mp4$/i, ""),
       season: seasonNumber,
       episode: episodeNumber,
-      // Shared filesystem nodes expose a direct file ID. Prefer the raw file
-      // endpoint for FFprobe; keep the filesystem path as a fallback.
-      fileId: file.id || null,
-      url: file.id
-        ? `https://pixeldrain.net/api/file/${encodeURIComponent(file.id)}`
-        : pixeldrainFileUrl(file.path)
+      url: pixeldrainFileUrl(file.path)
     };
   }
   return null;
@@ -637,27 +632,68 @@ async function findPixeldrainEpisode(id) {
 
 // Runtime scanner: protected by a secret stored in Render's environment.
 // It probes the remote Pixeldrain media URL directly; it does not download full videos.
+async function inspectPixeldrainResponse(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { "Range": "bytes=0-0", "User-Agent": "NaruCannonRuntimeScanner/1.0" },
+      signal: controller.signal,
+      redirect: "follow"
+    });
+    const info = {
+      status: response.status,
+      statusText: response.statusText,
+      contentType: response.headers.get("content-type"),
+      contentLength: response.headers.get("content-length"),
+      contentRange: response.headers.get("content-range"),
+      acceptRanges: response.headers.get("accept-ranges"),
+      finalUrl: response.url
+    };
+    // Consume at most a tiny range response; never fetch the complete video here.
+    if (response.body) await response.body.cancel();
+    return info;
+  } catch (error) {
+    return { requestError: error.name + ": " + error.message };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function probeRuntime(url) {
-  const { stdout } = await execFileAsync(ffprobePath, [
-    "-hide_banner",
-    "-v", "error",
-    "-user_agent", "NaruCannonRuntimeScanner/1.0",
-    "-rw_timeout", "60000000",
-    "-analyzeduration", "10000000",
-    "-probesize", "10000000",
-    "-show_entries", "format=duration",
-    "-of", "default=noprint_wrappers=1:nokey=1",
-    url
-  ], { timeout: 70000, maxBuffer: 1024 * 1024 });
-  const seconds = Number(stdout.trim());
-  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("ffprobe returned no valid duration");
-  const roundedSeconds = Math.round(seconds);
-  const minutes = Math.floor(roundedSeconds / 60);
-  const remainder = roundedSeconds % 60;
-  return {
-    seconds: roundedSeconds,
-    runtime: `${minutes}:${String(remainder).padStart(2, "0")}`
-  };
+  const responseCheck = await inspectPixeldrainResponse(url);
+  try {
+    const { stdout } = await execFileAsync(ffprobePath, [
+      "-hide_banner", "-v", "error",
+      "-user_agent", "NaruCannonRuntimeScanner/1.0",
+      "-rw_timeout", "60000000",
+      "-analyzeduration", "10000000",
+      "-probesize", "10000000",
+      "-show_entries", "format=duration",
+      "-of", "default=noprint_wrappers=1:nokey=1",
+      url
+    ], { timeout: 65000, maxBuffer: 1024 * 1024 });
+    const seconds = Number(stdout.trim());
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      const error = new Error("ffprobe completed but did not return a valid duration");
+      error.responseCheck = responseCheck;
+      error.stdout = stdout;
+      throw error;
+    }
+    return { seconds: Math.round(seconds), runtime: `${Math.round(seconds / 60)} min` };
+  } catch (error) {
+    error.responseCheck = responseCheck;
+    error.ffprobe = {
+      message: error.message,
+      code: error.code ?? null,
+      signal: error.signal ?? null,
+      killed: error.killed ?? false,
+      stdout: String(error.stdout || "").slice(0, 1200),
+      stderr: String(error.stderr || "").slice(0, 2400)
+    };
+    throw error;
+  }
 }
 
 app.get("/runtime-test", (req, res) => {
@@ -696,9 +732,8 @@ app.get("/admin/runtime-scan", async (req, res) => {
     for (let i = 0; i < targets.length; i += 2) {
       const batch = targets.slice(i, i + 2);
       const probed = await Promise.all(batch.map(async ep => {
-        let source = null;
         try {
-          source = await findPixeldrainEpisode(ep.id);
+          const source = await findPixeldrainEpisode(ep.id);
           if (!source) throw new Error("Matching Pixeldrain file was not found");
           const measured = await probeRuntime(source.url);
           runtimeOverrides.set(ep.id, measured.runtime);
@@ -708,9 +743,17 @@ app.get("/admin/runtime-scan", async (req, res) => {
             id: ep.id,
             title: ep.title,
             error: error.message,
-            diagnostic: String(error.stderr || error.stdout || error.message || "Unknown FFprobe error").trim().slice(0, 1800),
-            exitCode: error.code ?? null,
-            source: source?.fileId ? "pixeldrain-file-id" : "filesystem-path"
+            diagnostic: {
+              pixeldrain: error.responseCheck || null,
+              ffprobe: error.ffprobe || {
+                message: error.message,
+                code: error.code ?? null,
+                signal: error.signal ?? null,
+                stdout: String(error.stdout || "").slice(0, 1200),
+                stderr: String(error.stderr || "").slice(0, 2400)
+              }
+            },
+            exitCode: error.code ?? null
           };
         }
       }));
