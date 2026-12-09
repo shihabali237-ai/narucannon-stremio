@@ -1,10 +1,68 @@
 const express = require("express");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const ffprobePath = require("ffprobe-static").path;
+const execFileAsync = promisify(execFile);
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 const PIXELDRAIN_ID = "CEG3sGRE";
 const PIXELDRAIN_API = `https://pixeldrain.net/api/filesystem/${PIXELDRAIN_ID}`;
 const CACHE_TTL = 10 * 60 * 1000;
+const RUNTIME_SCAN_KEY = process.env.RUNTIME_SCAN_KEY;
+const runtimeOverrides = new Map([
+  ["narucannon:1:1", "22:43"],
+  ["narucannon:1:2", "18:13"],
+  ["narucannon:1:3", "19:41"],
+  ["narucannon:1:4", "31:04"],
+  ["narucannon:1:5", "31:37"],
+  ["narucannon:1:6", "28:40"],
+  ["narucannon:1:7", "22:05"],
+  ["narucannon:1:8", "29:05"],
+  ["narucannon:1:9", "25:47"],
+  ["narucannon:1:10", "24:30"],
+  ["narucannon:1:11", "38:52"],
+  ["narucannon:1:12", "31:12"],
+  ["narucannon:1:13", "31:42"],
+  ["narucannon:2:1", "34:32"],
+  ["narucannon:2:2", "20:35"],
+  ["narucannon:2:3", "23:36"],
+  ["narucannon:2:4", "21:12"],
+  ["narucannon:2:5", "21:49"],
+  ["narucannon:2:6", "15:36"],
+  ["narucannon:2:7", "30:02"],
+  ["narucannon:2:8", "23:14"],
+  ["narucannon:2:9", "39:24"],
+  ["narucannon:2:10", "40:28"],
+  ["narucannon:2:11", "37:11"],
+  ["narucannon:2:12", "28:57"],
+  ["narucannon:2:13", "18:55"],
+  ["narucannon:2:14", "21:42"],
+  ["narucannon:2:15", "32:34"],
+  ["narucannon:2:16", "23:15"],
+  ["narucannon:2:17", "33:30"],
+  ["narucannon:2:18", "31:51"],
+  ["narucannon:2:19", "50:25"],
+  ["narucannon:2:20", "23:41"],
+  ["narucannon:2:21", "19:44"],
+  ["narucannon:2:22", "22:08"],
+  ["narucannon:2:23", "24:05"],
+  ["narucannon:2:24", "26:43"],
+  ["narucannon:2:25", "34:29"],
+  ["narucannon:2:26", "30:51"],
+  ["narucannon:2:27", "32:19"],
+  ["narucannon:2:28", "28:39"],
+  ["narucannon:2:29", "26:45"],
+  ["narucannon:2:30", "25:16"],
+  ["narucannon:2:31", "29:22"],
+  ["narucannon:2:32", "20:37"],
+  ["narucannon:2:33", "34:19"],
+  ["narucannon:2:34", "35:01"],
+  ["narucannon:2:35", "30:10"],
+  ["narucannon:2:36", "25:39"],
+  ["narucannon:2:37", "22:39"],
+  ["narucannon:2:38", "35:55"]
+]);
 
 const showDescription =
   "Naruto Uzumaki is a young ninja with a dream of becoming Hokage. NaruCannon Recut presents the story in a streamlined format, cutting filler, excessive recaps and unnecessary repetition while keeping the main story intact.";
@@ -266,12 +324,11 @@ async function discoverFutureSeasons() {
   const seasons = root.children
     .filter(item => item.type === "dir")
     .map(item => {
-      const match = item.name.match(/^(\d+)\s*-\s*(.+)$/);
+      const match = item.name.match(/^(\d+(?:\.\d+)?)\s*-\s*(.+)$/);
       return match ? { season: Number(match[1]), path: item.path } : null;
     })
     .filter(Boolean)
-    // Nuvio requires integer season numbers. Decimal folders such as 4.5 (Kakashi Chronicles)
-    // are already represented separately in the Specials folder as Season 0.
+    // Nuvio requires integer season numbers. Decimal folders such as 4.5 are not main seasons.
     .filter(item => Number.isInteger(item.season) && item.season >= 3)
     .sort((a, b) => a.season - b.season);
 
@@ -418,7 +475,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.1.0",
+    version: "2.2.0",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
@@ -439,14 +496,38 @@ function absoluteThumbnail(req, value) {
   return value.startsWith("/") ? `${req.protocol}://${req.get("host")}${value}` : value;
 }
 
-function seasonPosterFor(season, episodes, req) {
-  const first = episodes.find(ep => ep.season === season && ep.episode === 1)
-    || episodes.find(ep => ep.season === season);
-  if (first && first.thumbnail) return absoluteThumbnail(req, first.thumbnail);
+// Distinct promotional artwork for NaruCannon's custom season groupings.
+// These are poster/key-art images, not episode screenshots.
+const seasonPosterArtwork = {
+  // Season 1 — Prologue / Land of Waves
+  "1": "https://images.justwatch.com/poster/338299320/s718/temporada-1.jpg",
+  // Season 2 — Chunin Exams / Leaf Destruction
+  "2": "https://image.tmdb.org/t/p/original/iJ4MysaN3Ddqn2sT41uLSUqj6Yq.jpg",
+  // Season 3 — Search for Tsunade
+  "3": "https://m.media-amazon.com/images/S/pv-target-images/a15ada4642830ff28e69a20798fec6c433d223879022506a9885b8b7f848979c.jpg",
+  // Season 4 — Sasuke Retrieval Mission
+  "4": "https://artworks.thetvdb.com/banners/v4/season/15773/posters/61708b59e1e96.jpg",
+  // Season 5 — Kazekage Rescue Mission
+  "5": "https://image.tmdb.org/t/p/w780/tFvlSeNkED44sO9H34DUzhgnggH.jpg",
+  // Season 6 — Tenchi Bridge Reconnaissance Mission
+  "6": "https://image.tmdb.org/t/p/original/bAzkNrsZGh9XwmREpQWwrKDQM5G.jpg",
+  // Season 7 — Akatsuki Suppression Mission
+  "7": "https://image.tmdb.org/t/p/w780/efPzP41IeGuy5XbmKkW7h50pP24.jpg",
+  // Season 8 — Itachi Pursuit Mission
+  "8": "https://images.1screen.tv/poster/4656742f-9415-442d-b2c5-453889fa5a6f.jpeg",
+  // Season 9 — Jiraiya's Tale / Pain's Assault
+  "9": "https://m.media-amazon.com/images/S/pv-target-images/6c163b08b990be3018a21cf1c7d5a50e1b577e14586659af542e3777dc86faf3.jpg",
+  // Season 10 — Five Kage Summit
+  "10": "https://images.justwatch.com/poster/310346958/s718/saison-10.jpg",
+  // Season 11 — Fourth Great Ninja War
+  "11": "https://image.tmdb.org/t/p/original/nkrSgfWrmI23hmWebNU1TjX1dV7.jpg",
+  // Season 12 — The Seventh Hokage and the Scarlet Spring
+  "12": "https://assets.bubblebd.com/art/images/23008.jpeg"
+};
+
+function seasonPosterFor(season) {
   if (season === 0) return showArtwork;
-  const source = sourceForRecutEpisode(season, 1);
-  if (source) return absoluteThumbnail(req, `/thumbnail/${source.show}/${source.episode}`);
-  return showArtwork;
+  return seasonPosterArtwork[String(season)] || showArtwork;
 }
 
 app.get("/meta/series/narucannon.json", async (req, res) => {
@@ -454,7 +535,7 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const episodes = await getAllEpisodes();
     const seasons = [...new Set(episodes.map(ep => ep.season))];
-    const seasonPosters = Object.fromEntries(seasons.map(season => [String(season), seasonPosterFor(season, episodes, req)]));
+    const seasonPosters = Object.fromEntries(seasons.map(season => [String(season), seasonPosterFor(season)]));
     res.json({
       meta: {
         id: "narucannon",
@@ -476,7 +557,9 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
           const overview = episodeOverviews[`${ep.season}:${ep.episode}`];
           if (overview) video.overview = overview;
           // Only pass through measured values if the upstream file source has them.
-          if (Number.isFinite(ep.runtime) && ep.runtime > 0) video.runtime = ep.runtime;
+          const measuredRuntime = runtimeOverrides.get(ep.id) || ep.runtime;
+          if (typeof measuredRuntime === "string" && measuredRuntime) video.runtime = measuredRuntime;
+          else if (Number.isFinite(measuredRuntime) && measuredRuntime > 0) video.runtime = `${Math.round(measuredRuntime / 60)} min`;
           if (Number.isFinite(ep.rating) && ep.rating >= 0 && ep.rating <= 10) video.rating = ep.rating;
           return video;
         })
@@ -541,11 +624,110 @@ async function findPixeldrainEpisode(id) {
       title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\d+\s+\(Sub\)\.mp4$/i, "").replace(/\s*\(Sub\)\.mp4$/i, "").replace(/\.mp4$/i, ""),
       season: seasonNumber,
       episode: episodeNumber,
-      url: pixeldrainFileUrl(file.path)
+      // Shared filesystem nodes expose a direct file ID. Prefer the raw file
+      // endpoint for FFprobe; keep the filesystem path as a fallback.
+      fileId: file.id || null,
+      url: file.id
+        ? `https://pixeldrain.net/api/file/${encodeURIComponent(file.id)}`
+        : pixeldrainFileUrl(file.path)
     };
   }
   return null;
 }
+
+// Runtime scanner: protected by a secret stored in Render's environment.
+// It probes the remote Pixeldrain media URL directly; it does not download full videos.
+async function probeRuntime(url) {
+  const { stdout } = await execFileAsync(ffprobePath, [
+    "-hide_banner",
+    "-v", "error",
+    "-user_agent", "NaruCannonRuntimeScanner/1.0",
+    "-rw_timeout", "60000000",
+    "-analyzeduration", "10000000",
+    "-probesize", "10000000",
+    "-show_entries", "format=duration",
+    "-of", "default=noprint_wrappers=1:nokey=1",
+    url
+  ], { timeout: 70000, maxBuffer: 1024 * 1024 });
+  const seconds = Number(stdout.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("ffprobe returned no valid duration");
+  const roundedSeconds = Math.round(seconds);
+  const minutes = Math.floor(roundedSeconds / 60);
+  const remainder = roundedSeconds % 60;
+  return {
+    seconds: roundedSeconds,
+    runtime: `${minutes}:${String(remainder).padStart(2, "0")}`
+  };
+}
+
+app.get("/runtime-test", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.type("html").send(`<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NaruCannon runtime test</title>
+<style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #555;font:inherit}input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}</style>
+<h2>NaruCannon runtime test</h2>
+<p>Enter your Render RUNTIME_SCAN_KEY. It is sent directly to this server and is not saved by this page.</p>
+<form id="test"><label>Secret key<input id="key" type="password" autocomplete="off" required></label><button>Test Season 1, Episode 1</button></form>
+<pre id="result">Ready when you are.</pre>
+<script>
+document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const out=document.getElementById('result');out.textContent='Testing…';try{const r=await fetch('/admin/runtime-scan?season=1&episode=1',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';}});
+</script></html>`);
+});
+
+app.get("/admin/runtime-scan", async (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) {
+    return res.sendStatus(404);
+  }
+  try {
+    const all = await getAllEpisodes();
+    const seasonFilter = req.query.season === undefined ? null : Number(req.query.season);
+    const episodeFilter = req.query.episode === undefined ? null : Number(req.query.episode);
+    let targets = all.filter(ep =>
+      (seasonFilter === null || ep.season === seasonFilter) &&
+      (episodeFilter === null || ep.episode === episodeFilter)
+    );
+    if (req.query.limit !== undefined) {
+      const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 1));
+      targets = targets.slice(0, limit);
+    }
+    const results = [];
+    // Keep the number of simultaneous remote probes low for Pixeldrain.
+    for (let i = 0; i < targets.length; i += 2) {
+      const batch = targets.slice(i, i + 2);
+      const probed = await Promise.all(batch.map(async ep => {
+        let source = null;
+        try {
+          source = await findPixeldrainEpisode(ep.id);
+          if (!source) throw new Error("Matching Pixeldrain file was not found");
+          const measured = await probeRuntime(source.url);
+          runtimeOverrides.set(ep.id, measured.runtime);
+          return { id: ep.id, title: ep.title || source.title, ...measured };
+        } catch (error) {
+          return {
+            id: ep.id,
+            title: ep.title,
+            error: error.message,
+            diagnostic: String(error.stderr || error.stdout || error.message || "Unknown FFprobe error").trim().slice(0, 1800),
+            exitCode: error.code ?? null,
+            source: source?.fileId ? "pixeldrain-file-id" : "filesystem-path"
+          };
+        }
+      }));
+      results.push(...probed);
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      scanned: results.length,
+      successful: results.filter(item => item.runtime).length,
+      failed: results.filter(item => item.error).length,
+      results
+    });
+  } catch (error) {
+    console.error("Runtime scan failed:", error);
+    res.status(500).json({ error: "Runtime scan failed", detail: error.message });
+  }
+});
 
 app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   try {
