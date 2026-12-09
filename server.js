@@ -778,12 +778,17 @@ app.get("/runtime-test", (req, res) => {
 <html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NaruCannon runtime test</title>
 <style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #555;font:inherit}input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}</style>
-<h2>NaruCannon runtime test</h2>
-<p>Enter your Render RUNTIME_SCAN_KEY. It is sent directly to this server and is not saved by this page.</p>
-<form id="test"><label>Secret key<input id="key" type="password" autocomplete="off" required></label><button>Test Season 1, Episode 1</button></form>
+<h2>NaruCannon runtime scanner</h2>
+<p>Scan one complete season at a time. Enter your Render RUNTIME_SCAN_KEY; it is sent directly to this server and is not saved by this page.</p>
+<form id="test">
+<label>Season number<input id="season" type="number" min="0" max="12" value="3" required></label>
+<label>Secret key<input id="key" type="password" autocomplete="off" required></label>
+<button id="scan">Scan selected season</button>
+</form>
+<p>Start with Season 3. Season 0 is reserved for Specials.</p>
 <pre id="result">Ready when you are.</pre>
 <script>
-document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const out=document.getElementById('result');out.textContent='Testing…';try{const r=await fetch('/admin/runtime-scan?season=1&episode=1',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';}});
+document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const season=Number(document.getElementById('season').value);const out=document.getElementById('result');const button=document.getElementById('scan');if(!Number.isInteger(season)||season<0||season>12){out.textContent='Enter a season number from 0 to 12.';return;}button.disabled=true;button.textContent='Scanning…';out.textContent='Scanning Season '+season+'. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+encodeURIComponent(season)+'&limit=250',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';button.disabled=false;button.textContent='Scan selected season';}});
 </script></html>`);
 });
 
