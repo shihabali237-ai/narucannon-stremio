@@ -1,16 +1,10 @@
 const express = require("express");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
-const ffprobePath = require("ffprobe-static").path;
-const execFileAsync = promisify(execFile);
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 const PIXELDRAIN_ID = "CEG3sGRE";
 const PIXELDRAIN_API = `https://pixeldrain.net/api/filesystem/${PIXELDRAIN_ID}`;
 const CACHE_TTL = 10 * 60 * 1000;
-const RUNTIME_SCAN_KEY = process.env.RUNTIME_SCAN_KEY;
-const runtimeOverrides = new Map();
 
 const showDescription =
   "Naruto Uzumaki is a young ninja with a dream of becoming Hokage. NaruCannon Recut presents the story in a streamlined format, cutting filler, excessive recaps and unnecessary repetition while keeping the main story intact.";
@@ -272,11 +266,13 @@ async function discoverFutureSeasons() {
   const seasons = root.children
     .filter(item => item.type === "dir")
     .map(item => {
-      const match = item.name.match(/^(\d+(?:\.\d+)?)\s*-\s*(.+)$/);
+      const match = item.name.match(/^(\d+)\s*-\s*(.+)$/);
       return match ? { season: Number(match[1]), path: item.path } : null;
     })
     .filter(Boolean)
-    .filter(item => item.season >= 3)
+    // Nuvio requires integer season numbers. Decimal folders such as 4.5 (Kakashi Chronicles)
+    // are already represented separately in the Specials folder as Season 0.
+    .filter(item => Number.isInteger(item.season) && item.season >= 3)
     .sort((a, b) => a.season - b.season);
 
   // Nuvio represents Specials as Season 0. Keep it separate from Seasons 1–12.
@@ -422,7 +418,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.2.0",
+    version: "2.1.0",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
@@ -480,9 +476,7 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
           const overview = episodeOverviews[`${ep.season}:${ep.episode}`];
           if (overview) video.overview = overview;
           // Only pass through measured values if the upstream file source has them.
-          const measuredRuntime = runtimeOverrides.get(ep.id) || ep.runtime;
-          if (typeof measuredRuntime === "string" && measuredRuntime) video.runtime = measuredRuntime;
-          else if (Number.isFinite(measuredRuntime) && measuredRuntime > 0) video.runtime = `${Math.round(measuredRuntime / 60)} min`;
+          if (Number.isFinite(ep.runtime) && ep.runtime > 0) video.runtime = ep.runtime;
           if (Number.isFinite(ep.rating) && ep.rating >= 0 && ep.rating <= 10) video.rating = ep.rating;
           return video;
         })
@@ -518,6 +512,7 @@ async function findPixeldrainEpisode(id) {
   if (parts.length !== 3 || parts[0] !== "narucannon") return null;
   const seasonNumber = Number(parts[1]);
   const episodeNumber = Number(parts[2]);
+  if (!Number.isInteger(seasonNumber) || !Number.isInteger(episodeNumber)) return null;
   const root = await getFolder();
 
   const seasonFolder = root.children.find(item => {
@@ -551,85 +546,6 @@ async function findPixeldrainEpisode(id) {
   }
   return null;
 }
-
-// Runtime scanner: protected by a secret stored in Render's environment.
-// It probes the remote Pixeldrain media URL directly; it does not download full videos.
-async function probeRuntime(url) {
-  const { stdout } = await execFileAsync(ffprobePath, [
-    "-v", "error",
-    "-user_agent", "NaruCannonRuntimeScanner/1.0",
-    "-rw_timeout", "45000000",
-    "-analyzeduration", "10000000",
-    "-probesize", "10000000",
-    "-show_entries", "format=duration",
-    "-of", "default=noprint_wrappers=1:nokey=1",
-    url
-  ], { timeout: 55000, maxBuffer: 1024 * 1024 });
-  const seconds = Number(stdout.trim());
-  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("ffprobe did not return a valid duration");
-  return { seconds: Math.round(seconds), runtime: `${Math.round(seconds / 60)} min` };
-}
-
-app.get("/runtime-test", (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.type("html").send(`<!doctype html>
-<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NaruCannon runtime test</title>
-<style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #555;font:inherit}input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}</style>
-<h2>NaruCannon runtime test</h2>
-<p>Enter your Render RUNTIME_SCAN_KEY. It is sent directly to this server and is not saved by this page.</p>
-<form id="test"><label>Secret key<input id="key" type="password" autocomplete="off" required></label><button>Test Season 1, Episode 1</button></form>
-<pre id="result">Ready when you are.</pre>
-<script>
-document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const out=document.getElementById('result');out.textContent='Testing…';try{const r=await fetch('/admin/runtime-scan?season=1&episode=1',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';}});
-</script></html>`);
-});
-
-app.get("/admin/runtime-scan", async (req, res) => {
-  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) {
-    return res.sendStatus(404);
-  }
-  try {
-    const all = await getAllEpisodes();
-    const seasonFilter = req.query.season === undefined ? null : Number(req.query.season);
-    const episodeFilter = req.query.episode === undefined ? null : Number(req.query.episode);
-    let targets = all.filter(ep =>
-      (seasonFilter === null || ep.season === seasonFilter) &&
-      (episodeFilter === null || ep.episode === episodeFilter)
-    );
-    if (req.query.limit !== undefined) {
-      const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 1));
-      targets = targets.slice(0, limit);
-    }
-    const results = [];
-    // Keep the number of simultaneous remote probes low for Pixeldrain.
-    for (let i = 0; i < targets.length; i += 2) {
-      const batch = targets.slice(i, i + 2);
-      const probed = await Promise.all(batch.map(async ep => {
-        try {
-          const source = await findPixeldrainEpisode(ep.id);
-          if (!source) throw new Error("Matching Pixeldrain file was not found");
-          const measured = await probeRuntime(source.url);
-          runtimeOverrides.set(ep.id, measured.runtime);
-          return { id: ep.id, title: ep.title || source.title, ...measured };
-        } catch (error) {
-          return { id: ep.id, title: ep.title, error: error.message };
-        }
-      }));
-      results.push(...probed);
-    }
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      scanned: results.length,
-      successful: results.filter(item => item.runtime).length,
-      failed: results.filter(item => item.error).length,
-      results
-    });
-  } catch (error) {
-    console.error("Runtime scan failed:", error);
-    res.status(500).json({ error: "Runtime scan failed", detail: error.message });
-  }
-});
 
 app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   try {
