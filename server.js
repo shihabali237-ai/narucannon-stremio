@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const app = express();
@@ -117,24 +118,23 @@ const thumbnails = {
   "narucannon:2:32": "https://animehistory.org/uploads/screencaps/naruto-episode-070-a-shirker_s-call-to-action-a-layabout-no-more_/cap_13-20_8379.jpg",
   "narucannon:2:33": "https://animehistory.org/uploads/screencaps/naruto-episode-071-an-unrivaled-match-hokage-battle-royale_/cap_16-12_1647.jpg",
   "narucannon:2:34": "https://animehistory.org/uploads/screencaps/naruto-episode-073-forbidden-secret-technique-reaper-death-seal_/cap_05-56_2fdc.jpg",
-  "narucannon:2:35": "https://animehistory.org/uploads/screencaps/naruto-episode-075-sasuke_s-decision-pushed-to-the-edge_/cap_10-43_168c.jpg",
-  "narucannon:2:36": "https://animehistory.org/uploads/screencaps/naruto-episode-076-assassin-of-the-moonlit-night/cap_20-55_02eb.jpg",
-  "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_10-13_53f9.jpg",
-  "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever-/cap_17-36_f3a1.jpg",
+  "narucannon:2:35": "https://animehistory.org/uploads/screencaps/naruto-episode-074-surprising-truth_-gaara_s-identity-emerges_/cap_09-15_12ac.jpg",
+  "narucannon:2:36": "https://animehistory.org/uploads/screencaps/naruto-episode-075-sasuke_s-decision_-pushed-to-the-edge_/cap_04-32_2cfe.jpg",
+  "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-076-assassin-of-the-moonlit-night/cap_07-15_89b9.jpg",
+  "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever_/cap_20-14_25f2.jpg",
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg"
 };
 
-// These are approximate gallery anchors, not an exact cut-by-cut mapping.
 const sourceArcs = {
-  3:  { show: "naruto", count: 12, ranges: [[81, 96]] },
-  4:  { show: "naruto", count: 22, ranges: [[98,100],[107,135],[141,142],[147,148],[220]] },
-  5:  { show: "naruto-shippuden", count: 13, ranges: [[1,32]] },
-  6:  { show: "naruto-shippuden", count: 11, ranges: [[33,53]] },
-  7:  { show: "naruto-shippuden", count: 12, ranges: [[54,56],[71,89],[92],[112]] },
-  8:  { show: "naruto-shippuden", count: 16, ranges: [[89,90],[113,118],[121,141]] },
-  9:  { show: "naruto-shippuden", count: 15, ranges: [[142,143],[152,169],[172,176],[178,179],[204]] },
-  10: { show: "naruto-shippuden", count: 14, ranges: [[180,181],[197,221]] },
-  11: { show: "naruto-shippuden", count: 71, ranges: [[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
+  3: { show: "naruto", count: 12, ranges: [[81,85],[107,110],[128,135]] },
+  4: { show: "naruto", count: 22, ranges: [[136,141],[148,157],[159,167],[169,175]] },
+  5: { show: "naruto-shippuden", count: 13, ranges: [[1,15],[33,44]] },
+  6: { show: "naruto-shippuden", count: 11, ranges: [[45,53],[72,88]] },
+  7: { show: "naruto-shippuden", count: 12, ranges: [[89,112]] },
+  8: { show: "naruto-shippuden", count: 16, ranges: [[113,143]] },
+  9: { show: "naruto-shippuden", count: 15, ranges: [[144,175]] },
+  10: { show: "naruto-shippuden", count: 14, ranges: [[176,196],[243,256]] },
+  11: { show: "naruto-shippuden", count: 71, ranges: [[197,219],[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
   12: { show: "boruto", count: 4, ranges: [[19,24]] }
 };
 
@@ -159,8 +159,18 @@ function sourceForRecutEpisode(season, episode) {
   return { show: arc.show, episode: sourceEpisodes[index] };
 }
 
+function encodeFilesystemPath(path = "") {
+  // Pixeldrain paths are slash-separated. Encode each component, not the slashes.
+  return String(path)
+    .split("/")
+    .filter(Boolean)
+    .map(component => encodeURIComponent(component))
+    .join("/");
+}
+
 async function getFolder(path = "") {
-  const url = path ? `${PIXELDRAIN_API}/${encodeURIComponent(path)}` : PIXELDRAIN_API;
+  const encodedPath = encodeFilesystemPath(path);
+  const url = encodedPath ? `${PIXELDRAIN_API}/${encodedPath}` : PIXELDRAIN_API;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Pixeldrain returned ${response.status}`);
   return response.json();
@@ -181,8 +191,7 @@ async function discoverFutureSeasons() {
   const results = [];
   const folders = await Promise.all(seasons.map(async season => {
     try {
-      const path = season.path.replace(`/CEG3sGRE/`, "");
-      return { season, folder: await getFolder(path) };
+      return { season, folder: await getFolder(season.path) };
     } catch (error) {
       console.error(`Failed to load season ${season.season}:`, error);
       return null;
@@ -196,7 +205,7 @@ async function discoverFutureSeasons() {
       const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
       if (!match) continue;
       const episode = Number(match[1]);
-      const relativePath = file.path.replace(`/CEG3sGRE/`, "").split("/").map(encodeURIComponent).join("/");
+      const relativePath = encodeFilesystemPath(file.path);
       results.push({
         id: `narucannon:${result.season.season}:${episode}`,
         title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\(Sub\)\.mp4$/i, ""),
@@ -268,6 +277,8 @@ async function getAllEpisodes() {
   return [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
 }
 
+// Resolves a source episode's first gallery screenshot and redirects to it.
+// The resulting URL is cached in memory to avoid repeatedly fetching gallery pages.
 async function resolveGalleryImage(show, episode) {
   const key = `${show}:${episode}`;
   if (thumbnailCache.has(key)) return thumbnailCache.get(key);
@@ -362,7 +373,7 @@ app.get("/thumbnail/:show/:episode", async (req, res) => {
 });
 
 function pixeldrainFileUrl(filePath) {
-  return `${PIXELDRAIN_API}/${filePath.replace(`/CEG3sGRE/`, "").split("/").map(encodeURIComponent).join("/")}`;
+  return `${PIXELDRAIN_API}/${encodeFilesystemPath(filePath)}`;
 }
 
 async function findPixeldrainEpisode(id) {
@@ -379,7 +390,7 @@ async function findPixeldrainEpisode(id) {
   });
   if (!seasonFolder) return null;
 
-  const folder = await getFolder(seasonFolder.path.replace(`/CEG3sGRE/`, ""));
+  const folder = await getFolder(seasonFolder.path);
   for (const file of folder.children) {
     if (file.type !== "file" || !file.name.toLowerCase().endsWith(".mp4")) continue;
     const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
