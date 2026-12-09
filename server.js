@@ -1,8 +1,12 @@
+
 const express = require("express");
 const { Readable } = require("node:stream");
+const { spawn } = require("node:child_process");
+const ffmpegPath = require("ffmpeg-static");
 
 const app = express();
 app.set("trust proxy", 1);
+
 const PORT = process.env.PORT || 8080;
 const PIXELDRAIN_ID = "CEG3sGRE";
 const PIXELDRAIN_API = `https://pixeldrain.net/api/filesystem/${PIXELDRAIN_ID}`;
@@ -14,7 +18,14 @@ const showDescription =
 let discoveryCache = [];
 let discoveryCacheTime = 0;
 let discoveryPromise = null;
+
 const thumbnailCache = new Map();
+const thumbnailPromises = new Map();
+
+const EXPECTED_SEASON_COUNTS = {
+  1: 13, 2: 38, 3: 12, 4: 22, 5: 13, 6: 11,
+  7: 12, 8: 16, 9: 15, 10: 14, 11: 71, 12: 4
+};
 
 const season1Titles = [
   "The Beginning", "Konohamaru", "Start of Team 7", "Bell Test",
@@ -125,44 +136,7 @@ const thumbnails = {
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg"
 };
 
-// Each recut episode is assigned an original-episode gallery within its arc.
-// These are reconstructed anchor points (not a cut-by-cut edit decision list).
-const sourceArcs = {
-  3:  { show: "naruto", count: 12, ranges: [[81, 96]] },
-  4:  { show: "naruto", count: 22, ranges: [[98,100],[107,135],[141,142],[147,148],[220]] },
-  5:  { show: "naruto-shippuden", count: 13, ranges: [[1,32]] },
-  6:  { show: "naruto-shippuden", count: 11, ranges: [[33,53]] },
-  7:  { show: "naruto-shippuden", count: 12, ranges: [[54,56],[71,89],[92],[112]] },
-  8:  { show: "naruto-shippuden", count: 16, ranges: [[89,90],[113,118],[121,141]] },
-  9:  { show: "naruto-shippuden", count: 15, ranges: [[142,143],[152,169],[172,176],[178,179],[204]] },
-  10: { show: "naruto-shippuden", count: 14, ranges: [[180,181],[197,221]] },
-  11: { show: "naruto-shippuden", count: 71, ranges: [[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
-  12: { show: "boruto", count: 4, ranges: [[19,24]] }
-};
-
-function expandRanges(ranges) {
-  const values = [];
-  for (const range of ranges) {
-    const start = range[0];
-    const end = range.length > 1 ? range[1] : start;
-    for (let n = start; n <= end; n++) values.push(n);
-  }
-  return values;
-}
-
-function sourceForRecutEpisode(season, episode) {
-  const arc = sourceArcs[season];
-  if (!arc || episode < 1 || episode > arc.count) return null;
-  const sourceEpisodes = expandRanges(arc.ranges);
-  const index = Math.min(
-    sourceEpisodes.length - 1,
-    Math.floor(((episode - 1) / arc.count) * sourceEpisodes.length)
-  );
-  return { show: arc.show, episode: sourceEpisodes[index] };
-}
-
 function encodeFilesystemPath(path = "") {
-  // Pixeldrain paths are slash-separated. Encode each component, not the slashes.
   return String(path)
     .split("/")
     .filter(Boolean)
@@ -172,56 +146,128 @@ function encodeFilesystemPath(path = "") {
 
 async function getFolder(path = "") {
   const encodedPath = encodeFilesystemPath(path);
-  const url = encodedPath ? `${PIXELDRAIN_API}/${encodedPath}` : PIXELDRAIN_API;
+  const url = encodedPath
+    ? `${PIXELDRAIN_API}/${encodedPath}`
+    : PIXELDRAIN_API;
+
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Pixeldrain returned ${response.status}`);
+
+  if (!response.ok) {
+    throw new Error(`Pixeldrain returned ${response.status}`);
+  }
+
   return response.json();
+}
+
+function pixeldrainFileUrl(filePath) {
+  return `${PIXELDRAIN_API}/${encodeFilesystemPath(filePath)}`;
 }
 
 async function discoverFutureSeasons() {
   const root = await getFolder();
-  const seasons = root.children
+
+  const seasonFolders = (root.children || [])
     .filter(item => item.type === "dir")
     .map(item => {
-      const match = item.name.match(/^(\d+(?:\.\d+)?)\s*-\s*(.+)$/);
-      return match ? { season: Number(match[1]), path: item.path } : null;
+      const match = item.name.match(
+        /^(?:season\s*)?(\d+(?:\.\d+)?)\s*-\s*(.+)$/i
+      );
+
+      return match
+        ? { season: Number(match[1]), path: item.path }
+        : null;
     })
     .filter(Boolean)
-    .filter(item => item.season >= 3)
+    .filter(item =>
+      Number.isInteger(item.season) &&
+      item.season >= 1 &&
+      item.season <= 12
+    )
     .sort((a, b) => a.season - b.season);
 
   const results = [];
-  const folders = await Promise.all(seasons.map(async season => {
-    try {
-      return { season, folder: await getFolder(season.path) };
-    } catch (error) {
-      console.error(`Failed to load season ${season.season}:`, error);
-      return null;
-    }
-  }));
 
-  for (const result of folders) {
-    if (!result) continue;
-    for (const file of result.folder.children) {
-      if (file.type !== "file" || !file.name.toLowerCase().endsWith(".mp4")) continue;
-      const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
+  async function walkFolder(season, folderPath) {
+    const folder = await getFolder(folderPath);
+
+    for (const item of folder.children || []) {
+      if (item.type === "dir") {
+        await walkFolder(season, item.path);
+        continue;
+      }
+
+      if (
+        item.type !== "file" ||
+        !item.name.toLowerCase().endsWith(".mp4")
+      ) {
+        continue;
+      }
+
+      const match = item.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
       if (!match) continue;
+
       const episode = Number(match[1]);
-      const relativePath = encodeFilesystemPath(file.path);
+
       results.push({
-        id: `narucannon:${result.season.season}:${episode}`,
-        title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\(Sub\)\.mp4$/i, ""),
-        season: result.season.season,
+        id: `narucannon:${season}:${episode}`,
+        title: item.name
+          .replace(/^\[NaruCannon Recut\]\s*/i, "")
+          .replace(/\s*\(Sub\)\.mp4$/i, ""),
+        season,
         episode,
-        url: `${PIXELDRAIN_API}/${relativePath}`
+        url: pixeldrainFileUrl(item.path)
       });
     }
   }
-  return results.sort((a, b) => a.season - b.season || a.episode - b.episode);
+
+  await Promise.all(
+    seasonFolders.map(async season => {
+      try {
+        await walkFolder(season.season, season.path);
+      } catch (error) {
+        console.error(
+          `Failed to load season ${season.season}:`,
+          error.message
+        );
+      }
+    })
+  );
+
+  const unique = new Map();
+
+  for (const episode of results) {
+    if (!unique.has(episode.id)) {
+      unique.set(episode.id, episode);
+    }
+  }
+
+  const ordered = [...unique.values()].sort(
+    (a, b) => a.season - b.season || a.episode - b.episode
+  );
+
+  const actualCounts = {};
+
+  for (const episode of ordered) {
+    actualCounts[episode.season] =
+      (actualCounts[episode.season] || 0) + 1;
+  }
+
+  for (const [season, expected] of Object.entries(EXPECTED_SEASON_COUNTS)) {
+    const actual = actualCounts[season] || 0;
+
+    if (actual !== expected) {
+      console.warn(
+        `NaruCannon Season ${season}: found ${actual}/${expected} episode files on Pixeldrain`
+      );
+    }
+  }
+
+  return ordered;
 }
 
 async function refreshDiscovery() {
   if (discoveryPromise) return discoveryPromise;
+
   discoveryPromise = discoverFutureSeasons()
     .then(items => {
       discoveryCache = items;
@@ -232,69 +278,61 @@ async function refreshDiscovery() {
       console.error("Pixeldrain discovery failed:", error);
       return [];
     })
-    .finally(() => { discoveryPromise = null; });
+    .finally(() => {
+      discoveryPromise = null;
+    });
+
   return discoveryPromise;
 }
 
 async function getAllEpisodes() {
-  const discovered = discoveryCache.length && Date.now() - discoveryCacheTime < CACHE_TTL
-    ? discoveryCache
-    : await refreshDiscovery();
+  const discovered =
+    discoveryCache.length &&
+    Date.now() - discoveryCacheTime < CACHE_TTL
+      ? discoveryCache
+      : await refreshDiscovery();
 
   const map = new Map(discovered.map(ep => [ep.id, ep]));
-  const known = [];
+
   for (let n = 1; n <= 13; n++) {
-    known.push({
-      id: `narucannon:1:${n}`, season: 1, episode: n,
+    map.set(`narucannon:1:${n}`, {
+      ...(map.get(`narucannon:1:${n}`) || {}),
+      id: `narucannon:1:${n}`,
+      season: 1,
+      episode: n,
       title: season1Titles[n - 1],
       released: `${season1Dates[n - 1]}T00:00:00.000Z`,
       thumbnail: thumbnails[`narucannon:1:${n}`]
     });
   }
+
   for (let n = 1; n <= 38; n++) {
-    known.push({
-      id: `narucannon:2:${n}`, season: 2, episode: n,
+    map.set(`narucannon:2:${n}`, {
+      ...(map.get(`narucannon:2:${n}`) || {}),
+      id: `narucannon:2:${n}`,
+      season: 2,
+      episode: n,
       title: season2Titles[n - 1],
       released: `${season2Dates[n - 1]}T00:00:00.000Z`,
       thumbnail: thumbnails[`narucannon:2:${n}`]
     });
   }
-  known.push({
-    id: "narucannon:3:1", season: 3, episode: 1,
+
+  const s3e1 = map.get("narucannon:3:1") || {};
+
+  map.set("narucannon:3:1", {
+    ...s3e1,
+    id: "narucannon:3:1",
+    season: 3,
+    episode: 1,
     title: "Itachi and Kisame Arrive",
     released: "2004-04-28T00:00:00.000Z",
     thumbnail: thumbnails["narucannon:3:1"]
   });
 
-  for (const ep of known) map.set(ep.id, ep);
-
-  for (const ep of map.values()) {
-    if (!ep.thumbnail) {
-      const source = sourceForRecutEpisode(ep.season, ep.episode);
-      if (source) {
-        ep.thumbnail = `/thumbnail/${source.show}/${source.episode}`;
-      }
-    }
-  }
-  return [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
-}
-
-// Resolves a source episode's first gallery screenshot and redirects to it.
-// The resulting URL is cached in memory to avoid repeatedly fetching gallery pages.
-async function resolveGalleryImage(show, episode) {
-  const key = `${show}:${episode}`;
-  if (thumbnailCache.has(key)) return thumbnailCache.get(key);
-
-  const page = `https://www.animehistory.org/gallery/screencaps/${show}/episode-${episode}/`;
-  const response = await fetch(page, { headers: { "User-Agent": "Mozilla/5.0 NaruCannon/1.0" } });
-  if (!response.ok) throw new Error(`Gallery page returned ${response.status}`);
-  const html = await response.text();
-
-  const matches = [...html.matchAll(/https?:\/\/(?:www\.)?animehistory\.org\/uploads\/screencaps\/[^"'<> ]+\.(?:jpg|jpeg|png|webp)/gi)];
-  const imageUrl = matches.length ? matches[0][0].replace(/&amp;/g, "&") : null;
-  if (!imageUrl) throw new Error("No gallery image found");
-  thumbnailCache.set(key, imageUrl);
-  return imageUrl;
+  return [...map.values()].sort(
+    (a, b) => a.season - b.season || a.episode - b.episode
+  );
 }
 
 app.use((req, res, next) => {
@@ -305,20 +343,26 @@ app.use((req, res, next) => {
 app.get("/manifest.json", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   refreshDiscovery();
+
   res.json({
     id: "com.narucannon.custom",
-    version: "2.0.6",
+    version: "2.0.7",
     name: "NaruCannon",
     description: showDescription,
     resources: ["catalog", "meta", "stream"],
     types: ["series"],
-    catalogs: [{ type: "series", id: "narucannon", name: "NaruCannon" }]
+    catalogs: [{
+      type: "series",
+      id: "narucannon",
+      name: "NaruCannon"
+    }]
   });
 });
 
 app.get("/catalog/series/narucannon.json", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   refreshDiscovery();
+
   res.json({
     metas: [{
       id: "narucannon",
@@ -334,7 +378,9 @@ app.get("/catalog/series/narucannon.json", (req, res) => {
 app.get("/meta/series/narucannon.json", async (req, res) => {
   try {
     res.setHeader("Cache-Control", "no-store");
+
     const episodes = await getAllEpisodes();
+
     res.json({
       meta: {
         id: "narucannon",
@@ -346,102 +392,188 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
         videos: episodes.map(ep => ({
           id: ep.id,
           title: ep.title,
-          released: ep.released || "2002-01-01T00:00:00.000Z",
+          ...(ep.released ? { released: ep.released } : {}),
           season: ep.season,
           episode: ep.episode,
-          ...(ep.thumbnail ? { thumbnail: ep.thumbnail.startsWith("/") ? `${req.protocol}://${req.get("host")}${ep.thumbnail}` : ep.thumbnail } : {})
+          thumbnail:
+            ep.thumbnail ||
+            `${req.protocol}://${req.get("host")}/thumbnail/${encodeURIComponent(ep.id)}.jpg`
         }))
       }
     });
   } catch (error) {
     console.error("Meta request failed:", error);
-    res.status(500).json({ error: "Could not load NaruCannon from Pixeldrain" });
+    res.status(500).json({
+      error: "Could not load NaruCannon from Pixeldrain"
+    });
   }
 });
-
-app.get("/thumbnail/:show/:episode", async (req, res) => {
-  try {
-    const show = req.params.show;
-    const episode = Number(req.params.episode);
-    if (!["naruto", "naruto-shippuden", "boruto"].includes(show) || !Number.isInteger(episode) || episode < 1) {
-      return res.sendStatus(400);
-    }
-    const imageUrl = await resolveGalleryImage(show, episode);
-    res.redirect(302, imageUrl);
-  } catch (error) {
-    console.error("Thumbnail resolution failed:", error.message);
-    res.sendStatus(404);
-  }
-});
-
-function pixeldrainFileUrl(filePath) {
-  return `${PIXELDRAIN_API}/${encodeFilesystemPath(filePath)}`;
-}
 
 async function findPixeldrainEpisode(id) {
+  const cached = discoveryCache.find(item => item.id === id);
+  if (cached) return cached;
+
   const parts = id.split(":");
-  if (parts.length !== 3 || parts[0] !== "narucannon") return null;
+
+  if (parts.length !== 3 || parts[0] !== "narucannon") {
+    return null;
+  }
+
   const seasonNumber = Number(parts[1]);
   const episodeNumber = Number(parts[2]);
-  const root = await getFolder();
 
-  const seasonFolder = root.children.find(item => {
-    if (item.type !== "dir") return false;
-    const match = item.name.match(/^(\d+(?:\.\d+)?)\s*-\s*(.+)$/);
-    return match && Number(match[1]) === seasonNumber;
-  });
-  if (!seasonFolder) return null;
+  const all = await refreshDiscovery();
 
-  const folder = await getFolder(seasonFolder.path);
-  for (const file of folder.children) {
-    if (file.type !== "file" || !file.name.toLowerCase().endsWith(".mp4")) continue;
-    const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
-    if (!match || Number(match[1]) !== episodeNumber) continue;
-    return {
-      id,
-      title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\(Sub\)\.mp4$/i, ""),
-      season: seasonNumber,
-      episode: episodeNumber,
-      url: pixeldrainFileUrl(file.path)
-    };
-  }
-  return null;
+  return all.find(item =>
+    item.season === seasonNumber &&
+    item.episode === episodeNumber
+  ) || null;
 }
 
-// Stream through this add-on so Stremio receives proper HTTP byte-range
-// responses while the video itself is fetched directly from Pixeldrain.
+async function makeEpisodeThumbnail(id) {
+  if (thumbnailCache.has(id)) return thumbnailCache.get(id);
+  if (thumbnailPromises.has(id)) return thumbnailPromises.get(id);
+
+  const task = (async () => {
+    const episode = await findPixeldrainEpisode(id);
+
+    if (!episode) {
+      throw new Error("Episode not found on Pixeldrain");
+    }
+
+    const upstream = await fetch(episode.url, {
+      headers: { "Accept-Encoding": "identity" }
+    });
+
+    if (!upstream.ok || !upstream.body) {
+      throw new Error(
+        `Pixeldrain thumbnail source returned ${upstream.status}`
+      );
+    }
+
+    const ffmpeg = spawn(ffmpegPath, [
+      "-hide_banner",
+      "-loglevel", "error",
+      "-ss", "00:00:08",
+      "-i", "pipe:0",
+      "-frames:v", "1",
+      "-vf", "scale=480:-2",
+      "-f", "image2pipe",
+      "-vcodec", "mjpeg",
+      "pipe:1"
+    ]);
+
+    const chunks = [];
+    const errors = [];
+
+    ffmpeg.stdout.on("data", chunk => chunks.push(chunk));
+    ffmpeg.stderr.on("data", chunk => errors.push(chunk));
+    ffmpeg.stdin.on("error", () => {});
+
+    Readable.fromWeb(upstream.body).pipe(ffmpeg.stdin);
+
+    const exitCode = await new Promise((resolve, reject) => {
+      ffmpeg.once("error", reject);
+      ffmpeg.once("close", resolve);
+    });
+
+    if (exitCode !== 0 || !chunks.length) {
+      throw new Error(
+        Buffer.concat(errors).toString("utf8") ||
+        `ffmpeg exited ${exitCode}`
+      );
+    }
+
+    const image = Buffer.concat(chunks);
+
+    thumbnailCache.set(id, image);
+
+    if (thumbnailCache.size > 100) {
+      thumbnailCache.delete(thumbnailCache.keys().next().value);
+    }
+
+    return image;
+  })().finally(() => {
+    thumbnailPromises.delete(id);
+  });
+
+  thumbnailPromises.set(id, task);
+  return task;
+}
+
+app.get(
+  /^\/thumbnail\/(narucannon%3A\d+%3A\d+|narucannon:\d+:\d+)\.jpg$/i,
+  async (req, res) => {
+    try {
+      const id = decodeURIComponent(req.params[0]);
+      const image = await makeEpisodeThumbnail(id);
+
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.send(image);
+    } catch (error) {
+      console.error("Thumbnail generation failed:", error.message);
+      res.sendStatus(404);
+    }
+  }
+);
+
+// Proxy Pixeldrain playback and preserve byte-range requests for seeking.
 async function playPixeldrainEpisode(req, res) {
   try {
     const id = decodeURIComponent(req.params[0]);
     const episode = await findPixeldrainEpisode(id);
-    if (!episode) return res.status(404).send("Episode not found on Pixeldrain");
 
-    const headers = { "Accept-Encoding": "identity" };
-    if (req.headers.range) headers.Range = req.headers.range;
+    if (!episode) {
+      return res.status(404).send("Episode not found on Pixeldrain");
+    }
+
+    const headers = {
+      "Accept-Encoding": "identity"
+    };
+
+    if (req.headers.range) {
+      headers.Range = req.headers.range;
+    }
 
     const upstream = await fetch(episode.url, {
       method: req.method === "HEAD" ? "HEAD" : "GET",
       headers
     });
 
-    // Preserve the status and the headers required for seeking in video players.
     const forwardedHeaders = [
-      "content-type", "content-length", "content-range", "accept-ranges",
-      "last-modified", "etag", "cache-control"
+      "content-type",
+      "content-length",
+      "content-range",
+      "accept-ranges",
+      "last-modified",
+      "etag",
+      "cache-control"
     ];
+
     for (const name of forwardedHeaders) {
       const value = upstream.headers.get(name);
       if (value) res.setHeader(name, value);
     }
+
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.status(upstream.status);
 
-    if (req.method === "HEAD" || !upstream.body) return res.end();
+    if (req.method === "HEAD" || !upstream.body) {
+      return res.end();
+    }
+
     Readable.fromWeb(upstream.body).pipe(res);
   } catch (error) {
     console.error("Pixeldrain playback failed:", error);
-    if (!res.headersSent) res.status(502).send("Could not stream this episode from Pixeldrain");
-    else res.destroy(error);
+
+    if (!res.headersSent) {
+      res.status(502).send(
+        "Could not stream this episode from Pixeldrain"
+      );
+    } else {
+      res.destroy(error);
+    }
   }
 }
 
@@ -451,16 +583,26 @@ app.get(/^\/play\/(.+)$/, playPixeldrainEpisode);
 app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   try {
     const id = decodeURIComponent(req.params[0]);
+
     console.log("STREAM REQUEST:", id);
+
     const episode = await findPixeldrainEpisode(id);
-    if (!episode) return res.json({ streams: [] });
+
+    if (!episode) {
+      console.warn("No Pixeldrain episode found for:", id);
+      return res.json({ streams: [] });
+    }
+
     const baseUrl = `${req.protocol}://${req.get("host")}`;
+
     res.json({
       streams: [{
         name: "NaruCannon · Pixeldrain",
         title: episode.title,
         url: `${baseUrl}/play/${encodeURIComponent(id)}`,
-        behaviorHints: { bingeGroup: "narucannon" }
+        behaviorHints: {
+          bingeGroup: "narucannon"
+        }
       }]
     });
   } catch (error) {
@@ -469,6 +611,26 @@ app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   }
 });
 
+app.get("/health/episodes.json", async (req, res) => {
+  const episodes = await getAllEpisodes();
+
+  const counts = {};
+
+  for (const episode of episodes) {
+    counts[episode.season] =
+      (counts[episode.season] || 0) + 1;
+  }
+
+  res.json({
+    total: episodes.length,
+    expectedTotal: 241,
+    counts,
+    expectedCounts: EXPECTED_SEASON_COUNTS
+  });
+});
+
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`NaruCannon Pixeldrain server running on port ${PORT}`);
+  console.log(
+    `NaruCannon Pixeldrain server running on port ${PORT}`
+  );
 });
