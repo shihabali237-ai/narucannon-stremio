@@ -1,4 +1,5 @@
 const express = require("express");
+const { Readable } = require("node:stream");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -117,23 +118,25 @@ const thumbnails = {
   "narucannon:2:32": "https://animehistory.org/uploads/screencaps/naruto-episode-070-a-shirker_s-call-to-action-a-layabout-no-more_/cap_13-20_8379.jpg",
   "narucannon:2:33": "https://animehistory.org/uploads/screencaps/naruto-episode-071-an-unrivaled-match-hokage-battle-royale_/cap_16-12_1647.jpg",
   "narucannon:2:34": "https://animehistory.org/uploads/screencaps/naruto-episode-073-forbidden-secret-technique-reaper-death-seal_/cap_05-56_2fdc.jpg",
-  "narucannon:2:35": "https://animehistory.org/uploads/screencaps/naruto-episode-074-surprising-truth_-gaara_s-identity-emerges_/cap_09-15_12ac.jpg",
-  "narucannon:2:36": "https://animehistory.org/uploads/screencaps/naruto-episode-075-sasuke_s-decision_-pushed-to-the-edge_/cap_04-32_2cfe.jpg",
-  "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-076-assassin-of-the-moonlit-night/cap_07-15_89b9.jpg",
-  "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever_/cap_20-14_25f2.jpg",
+  "narucannon:2:35": "https://animehistory.org/uploads/screencaps/naruto-episode-075-sasuke_s-decision-pushed-to-the-edge_/cap_10-43_168c.jpg",
+  "narucannon:2:36": "https://animehistory.org/uploads/screencaps/naruto-episode-076-assassin-of-the-moonlit-night/cap_20-55_02eb.jpg",
+  "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_10-13_53f9.jpg",
+  "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever-/cap_17-36_f3a1.jpg",
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg"
 };
 
+// Each recut episode is assigned an original-episode gallery within its arc.
+// These are reconstructed anchor points (not a cut-by-cut edit decision list).
 const sourceArcs = {
-  3: { show: "naruto", count: 12, ranges: [[81,85],[107,110],[128,135]] },
-  4: { show: "naruto", count: 22, ranges: [[136,141],[148,157],[159,167],[169,175]] },
-  5: { show: "naruto-shippuden", count: 13, ranges: [[1,15],[33,44]] },
-  6: { show: "naruto-shippuden", count: 11, ranges: [[45,53],[72,88]] },
-  7: { show: "naruto-shippuden", count: 12, ranges: [[89,112]] },
-  8: { show: "naruto-shippuden", count: 16, ranges: [[113,143]] },
-  9: { show: "naruto-shippuden", count: 15, ranges: [[144,175]] },
-  10: { show: "naruto-shippuden", count: 14, ranges: [[176,196],[243,256]] },
-  11: { show: "naruto-shippuden", count: 71, ranges: [[197,219],[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
+  3:  { show: "naruto", count: 12, ranges: [[81, 96]] },
+  4:  { show: "naruto", count: 22, ranges: [[98,100],[107,135],[141,142],[147,148],[220]] },
+  5:  { show: "naruto-shippuden", count: 13, ranges: [[1,32]] },
+  6:  { show: "naruto-shippuden", count: 11, ranges: [[33,53]] },
+  7:  { show: "naruto-shippuden", count: 12, ranges: [[54,56],[71,89],[92],[112]] },
+  8:  { show: "naruto-shippuden", count: 16, ranges: [[89,90],[113,118],[121,141]] },
+  9:  { show: "naruto-shippuden", count: 15, ranges: [[142,143],[152,169],[172,176],[178,179],[204]] },
+  10: { show: "naruto-shippuden", count: 14, ranges: [[180,181],[197,221]] },
+  11: { show: "naruto-shippuden", count: 71, ranges: [[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
   12: { show: "boruto", count: 4, ranges: [[19,24]] }
 };
 
@@ -405,17 +408,58 @@ async function findPixeldrainEpisode(id) {
   return null;
 }
 
+// Stream through this add-on so Stremio receives proper HTTP byte-range
+// responses while the video itself is fetched directly from Pixeldrain.
+async function playPixeldrainEpisode(req, res) {
+  try {
+    const id = decodeURIComponent(req.params[0]);
+    const episode = await findPixeldrainEpisode(id);
+    if (!episode) return res.status(404).send("Episode not found on Pixeldrain");
+
+    const headers = { "Accept-Encoding": "identity" };
+    if (req.headers.range) headers.Range = req.headers.range;
+
+    const upstream = await fetch(episode.url, {
+      method: req.method === "HEAD" ? "HEAD" : "GET",
+      headers
+    });
+
+    // Preserve the status and the headers required for seeking in video players.
+    const forwardedHeaders = [
+      "content-type", "content-length", "content-range", "accept-ranges",
+      "last-modified", "etag", "cache-control"
+    ];
+    for (const name of forwardedHeaders) {
+      const value = upstream.headers.get(name);
+      if (value) res.setHeader(name, value);
+    }
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.status(upstream.status);
+
+    if (req.method === "HEAD" || !upstream.body) return res.end();
+    Readable.fromWeb(upstream.body).pipe(res);
+  } catch (error) {
+    console.error("Pixeldrain playback failed:", error);
+    if (!res.headersSent) res.status(502).send("Could not stream this episode from Pixeldrain");
+    else res.destroy(error);
+  }
+}
+
+app.head(/^\/play\/(.+)$/, playPixeldrainEpisode);
+app.get(/^\/play\/(.+)$/, playPixeldrainEpisode);
+
 app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   try {
     const id = decodeURIComponent(req.params[0]);
     console.log("STREAM REQUEST:", id);
     const episode = await findPixeldrainEpisode(id);
     if (!episode) return res.json({ streams: [] });
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
     res.json({
       streams: [{
-        name: "NaruCannon",
+        name: "NaruCannon · Pixeldrain",
         title: episode.title,
-        url: episode.url,
+        url: `${baseUrl}/play/${encodeURIComponent(id)}`,
         behaviorHints: { bingeGroup: "narucannon" }
       }]
     });
