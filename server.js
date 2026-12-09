@@ -1,7 +1,7 @@
 const express = require("express");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
-const ffprobePath = require("ffprobe-static").path;
+const ffmpegPath = require("ffmpeg-static");
 const execFileAsync = promisify(execFile);
 
 const app = express();
@@ -664,33 +664,36 @@ async function inspectPixeldrainResponse(url) {
 async function probeRuntime(url) {
   const responseCheck = await inspectPixeldrainResponse(url);
   try {
-    const { stdout } = await execFileAsync(ffprobePath, [
-      "-hide_banner", "-v", "error",
+    // ffprobe-static is crashing with SIGSEGV on the Render instance.
+    // Use the separately packaged ffmpeg binary to read container metadata only.
+    // -t 0 prevents decoding/processing the full episode; no output file is created.
+    const { stderr } = await execFileAsync(ffmpegPath, [
+      "-hide_banner", "-v", "info",
       "-user_agent", "NaruCannonRuntimeScanner/1.0",
       "-rw_timeout", "60000000",
-      "-analyzeduration", "10000000",
-      "-probesize", "10000000",
-      "-show_entries", "format=duration",
-      "-of", "default=noprint_wrappers=1:nokey=1",
-      url
-    ], { timeout: 65000, maxBuffer: 1024 * 1024 });
-    const seconds = Number(stdout.trim());
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      const error = new Error("ffprobe completed but did not return a valid duration");
+      "-i", url,
+      "-t", "0",
+      "-f", "null", "-"
+    ], { timeout: 65000, maxBuffer: 2 * 1024 * 1024 });
+    const match = String(stderr || "").match(/Duration:\s*(\d{2,}):(\d{2}):(\d{2}(?:\.\d+)?)/i);
+    if (!match) {
+      const error = new Error("FFmpeg opened the URL but did not report a media duration");
       error.responseCheck = responseCheck;
-      error.stdout = stdout;
+      error.ffmpeg = { stderr: String(stderr || "").slice(0, 3000), code: null, signal: null };
       throw error;
     }
-    return { seconds: Math.round(seconds), runtime: `${Math.round(seconds / 60)} min` };
+    const seconds = Math.round(Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]));
+    if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("FFmpeg returned an invalid duration");
+    return { seconds, runtime: `${Math.round(seconds / 60)} min` };
   } catch (error) {
-    error.responseCheck = responseCheck;
-    error.ffprobe = {
+    error.responseCheck = error.responseCheck || responseCheck;
+    error.ffmpeg = error.ffmpeg || {
       message: error.message,
       code: error.code ?? null,
       signal: error.signal ?? null,
       killed: error.killed ?? false,
       stdout: String(error.stdout || "").slice(0, 1200),
-      stderr: String(error.stderr || "").slice(0, 2400)
+      stderr: String(error.stderr || "").slice(0, 3000)
     };
     throw error;
   }
@@ -745,12 +748,12 @@ app.get("/admin/runtime-scan", async (req, res) => {
             error: error.message,
             diagnostic: {
               pixeldrain: error.responseCheck || null,
-              ffprobe: error.ffprobe || {
+              ffmpeg: error.ffmpeg || {
                 message: error.message,
                 code: error.code ?? null,
                 signal: error.signal ?? null,
                 stdout: String(error.stdout || "").slice(0, 1200),
-                stderr: String(error.stderr || "").slice(0, 2400)
+                stderr: String(error.stderr || "").slice(0, 3000)
               }
             },
             exitCode: error.code ?? null
