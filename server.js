@@ -1,17 +1,114 @@
 const express = require("express");
+const { execFile } = require("node:child_process");
+const { promisify } = require("node:util");
+const ffprobePath = require("ffprobe-static").path;
+const execFileAsync = promisify(execFile);
 
 const app = express();
 const PORT = process.env.PORT || 8080;
 const PIXELDRAIN_ID = "CEG3sGRE";
 const PIXELDRAIN_API = `https://pixeldrain.net/api/filesystem/${PIXELDRAIN_ID}`;
 const CACHE_TTL = 10 * 60 * 1000;
+const RUNTIME_SCAN_KEY = process.env.RUNTIME_SCAN_KEY;
+const runtimeOverrides = new Map();
 
 const showDescription =
   "Naruto Uzumaki is a young ninja with a dream of becoming Hokage. NaruCannon Recut presents the story in a streamlined format, cutting filler, excessive recaps and unnecessary repetition while keeping the main story intact.";
 
+// Metadata for the NaruCannon presentation. No original-series IMDb score is
+// passed off as a score for this fan edit; unavailable edit-specific data is omitted.
+const showArtwork = "https://raw.githubusercontent.com/shihabali237-ai/narucannon-stremio/refs/heads/main/narucannon-poster.jpg";
+const showMetadata = {
+  description: showDescription,
+  poster: showArtwork,
+  posterShape: "poster",
+  genres: ["Animation", "Action", "Adventure"],
+  country: "Japan",
+  language: "Japanese",
+  status: "Ended",
+  cast: ["Junko Takeuchi", "Noriaki Sugiyama", "Chie Nakamura", "Kazuhiko Inoue", "Hochu Otsuka", "Masako Katsuki"],
+  director: "Hayato Date",
+  writer: "Masashi Kishimoto",
+  links: [
+    { name: "Original Naruto IMDb listing", category: "imdb", url: "https://www.imdb.com/title/tt0409591/" },
+    { name: "Official Naruto Website", category: "website", url: "https://naruto-official.com/en/anime/naruto1" }
+  ],
+  app_extras: {
+    cast: [
+      { name: "Junko Takeuchi", character: "Naruto Uzumaki" },
+      { name: "Noriaki Sugiyama", character: "Sasuke Uchiha" },
+      { name: "Chie Nakamura", character: "Sakura Haruno" },
+      { name: "Kazuhiko Inoue", character: "Kakashi Hatake" },
+      { name: "Hochu Otsuka", character: "Jiraiya" },
+      { name: "Masako Katsuki", character: "Tsunade" }
+    ],
+    directors: [{ name: "Hayato Date" }],
+    writers: [{ name: "Masashi Kishimoto" }]
+  }
+};
+
+// Curated individual blurbs for the episodes whose titles and chronology are
+// already established. Custom edit runtimes and ratings are not guessed.
+const episodeOverviews = {
+  "1:1": "Naruto Uzumaki struggles to gain recognition in the Hidden Leaf Village, but a forbidden scroll gives him a chance to prove what he is capable of.",
+  "1:2": "Naruto meets Konohamaru, the Third Hokage's spirited grandson, and an unlikely rivalry begins as the young ninja tries to earn respect.",
+  "1:3": "Naruto, Sasuke and Sakura are brought together as Team 7, setting the stage for a partnership none of them quite knows how to handle.",
+  "1:4": "Kakashi puts Team 7 through a demanding survival test, teaching the new squad that individual ability means little without teamwork.",
+  "1:5": "Team 7 leaves the village on its first major assignment, only to discover that the mission is far more dangerous than they were led to believe.",
+  "1:6": "A mysterious attacker emerges on the road to the Land of Waves, turning Team 7's escort mission into a fight for survival.",
+  "1:7": "Team 7 faces Zabuza's threat directly as Naruto and Sasuke are forced to rely on each other to protect their client.",
+  "1:8": "Kakashi trains Naruto and Sasuke to climb trees using chakra control, pushing both young ninja to master a skill they cannot simply force.",
+  "1:9": "The mysterious masked fighter Haku enters the conflict, revealing a connection to Zabuza and a very different idea of what it means to be a ninja.",
+  "1:10": "Sasuke is pushed into a desperate battle against Haku's ice-based technique, while Naruto struggles to find a way to help his teammate.",
+  "1:11": "As the battle reaches its breaking point, Naruto's hidden power begins to surface and changes the balance of the fight.",
+  "1:12": "Haku makes a devastating choice to protect the person he serves, leaving Naruto to confront the human cost of the shinobi world.",
+  "1:13": "The Land of Waves conflict reaches its emotional conclusion, and Team 7 returns with a deeper understanding of what it means to be a ninja.",
+  "2:1": "The Chunin Exams begin, bringing young ninja from several villages together for a test that will challenge their skills, judgement and nerve.",
+  "2:2": "Sasuke encounters Rock Lee, whose unusual fighting style and speed reveal just how much competition Team 7 will face.",
+  "2:3": "The rookie ninja meet one another as rivalries take shape and the scale of the Chunin Exams becomes clear.",
+  "2:4": "The first stage of the Chunin Exams gets underway, testing the candidates before they can advance to the next challenge.",
+  "2:5": "The candidates face a high-pressure written test in which one decision could end their chance of becoming Chunin.",
+  "2:6": "Team 7 enters the Forest of Death, where the second stage of the exam turns survival into a dangerous contest.",
+  "2:7": "The teams are hunted and tested in the forest, forcing Naruto and his companions to stay alert as the exam grows more dangerous.",
+  "2:8": "A sinister presence appears in the Forest of Death, and Sasuke becomes the focus of a threat far beyond an ordinary exam challenge.",
+  "2:9": "Rock Lee's determination to protect Sakura is put to the test as the danger in the forest closes in.",
+  "2:10": "Sakura is forced to stand on her own when her teammates cannot protect her, and she begins to discover her own resolve.",
+  "2:11": "The battle in the forest intensifies as the young ninja use their signature techniques to survive their opponents.",
+  "2:12": "The remaining candidates fight to secure the scrolls they need, with teamwork and endurance becoming just as important as strength.",
+  "2:13": "Sasuke faces Yoro during the Forest of Death stage, putting his developing abilities under pressure.",
+  "2:14": "Kakashi and Orochimaru come face to face, bringing the danger surrounding Sasuke into sharper focus.",
+  "2:15": "The Chunin Exams' female competitors clash as rivalries become personal and each fighter tries to prove her ability.",
+  "2:16": "Sakura and Ino settle their long-running rivalry in a contest that tests both their techniques and determination.",
+  "2:17": "Kiba and Akamaru take on a new challenge, showing how closely the pair can coordinate in battle.",
+  "2:18": "Hinata is pushed to stand up for herself in a difficult confrontation that tests her confidence and Byakugan skills.",
+  "2:19": "Rock Lee faces Gaara in a fight that pits Lee's speed and determination against an extraordinary defensive ability.",
+  "2:20": "A growing threat surrounds Sasuke as the consequences of the Forest of Death begin to catch up with Team 7.",
+  "2:21": "Ebisu returns to help Naruto improve, but the young ninja's training takes an unexpected turn.",
+  "2:22": "Naruto reunites with Jiraiya, whose unconventional methods offer a new route to developing his abilities.",
+  "2:23": "Jiraiya introduces Naruto to the Summoning Jutsu, beginning a demanding new stage in his training.",
+  "2:24": "Naruto confronts the Nine-Tails sealed inside him and begins to understand the source of the power he has struggled to control.",
+  "2:25": "Gaara's dangerous nature becomes increasingly clear as the Chunin Exams expose the darkness beneath his calm exterior.",
+  "2:26": "The Hyuga Byakugan is tested against Naruto's shadow-clone tactics in a clash of contrasting styles.",
+  "2:27": "Neji's defensive abilities are put to the test as the limits of his Byakugan technique are challenged.",
+  "2:28": "Shikamaru relies on strategy and careful observation as he faces Temari in a battle of wits.",
+  "2:29": "Sasuke draws on his inner resolve as the pressure surrounding the exams continues to build.",
+  "2:30": "Sasuke develops a powerful new technique, but mastering it brings its own risks and consequences.",
+  "2:31": "Orochimaru's threat against the Third Hokage becomes more immediate as the danger to the Hidden Leaf grows.",
+  "2:32": "The village begins tracking the enemy as the invasion threat develops and the Hokage's past comes into focus.",
+  "2:33": "Hiruzen's history and the burden of leadership become central as the crisis facing the Hidden Leaf escalates.",
+  "2:34": "The Third Hokage turns to a forbidden technique in a desperate attempt to stop Orochimaru.",
+  "2:35": "Sasuke's choices become increasingly urgent as he is pushed towards a decision that could change his future.",
+  "2:36": "The conflict with Gaara reveals the opposing forces shaping his identity and the danger he poses to those around him.",
+  "2:37": "Gaara's transformation unleashes a terrifying new threat, forcing his opponents to confront the full extent of his power.",
+  "2:38": "The Third Hokage's final stand brings the invasion conflict to a close and leaves the Hidden Leaf facing the consequences.",
+  "3:1": "Itachi Uchiha and Kisame Hoshigaki arrive in the Hidden Leaf, drawing the village into a new danger connected to Naruto and the Nine-Tails.",
+  "3:2": "Sasuke confronts Itachi in a clash between Sharingan users, forcing him to face the gulf between his current abilities and his brother's power."
+};
+
 let discoveryCache = [];
 let discoveryCacheTime = 0;
 let discoveryPromise = null;
+const thumbnailCache = new Map();
 
 const season1Titles = [
   "The Beginning", "Konohamaru", "Start of Team 7", "Bell Test",
@@ -119,223 +216,49 @@ const thumbnails = {
   "narucannon:2:36": "https://animehistory.org/uploads/screencaps/naruto-episode-076-assassin-of-the-moonlit-night/cap_20-55_02eb.jpg",
   "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_10-13_53f9.jpg",
   "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever-/cap_17-36_f3a1.jpg",
-  "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg"
+  "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg",
+  "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan/cap_06-08_ea91.jpg"
 };
 
-// Direct, individually selected screenshot URLs for Seasons 3–12.
-const seasonThumbnails = {
-  3: [
-    "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan_/cap_06-08_ea91.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-083-jiraiya-naruto_s-potential-disaster_/cap_06-08_95fe.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-084-roar_-chidori_-brother-vs-brother_/cap_06-08_0e73.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-085-hate-among-the-uchihas-the-last-of-the-clan_/cap_05-58_84f3.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-087-keep-on-training-pop-goes-the-water-balloon_/cap_06-02_36cd.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-088-focal-point-the-mark-of-the-leaf/cap_06-02_ab6f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-089-an-impossible-choice-the-pain-within-tsunade_s-heart/cap_06-02_e72e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-091-inheritance_-the-necklace-of-death_/cap_06-02_537a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-092-a-dubious-offer_-tsunade_s-choice_/cap_06-02_c6d6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-093-breakdown_-the-deal-is-off_/cap_06-15_eb19.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-096-deadlock_-sannin-showdown_/cap_06-06_bbd8.jpg",
-  ],
-  4: [
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-098-tsunade_s-warning-ninja-no-more_/cap_06-13_46dc.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-100-sensei-and-student-the-bond-of-the-shinobi/cap_06-06_c2d5.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-108-bitter-rivals-and-broken-bonds/cap_05-26_354b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-109-an-invitation-from-the-sound/cap_05-26_7c58.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-111-sound-vs-leaf/cap_05-37_62dc.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-113-full-throttle-power_-choji_-ablaze_/cap_05-23_fac2.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-114-good-bye-old-friend--_-i_ll-always-believe-in-you_/cap_05-23_2344.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-116-360-degrees-of-vision-the-byakugan_s-blind-spot/cap_04-51_35b7.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-118-the-vessel-arrives-too-late/cap_03-24_3536.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-119-miscalculation-a-new-enemy-appears_/cap_08-06_e622.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-121-to-each-his-own-battle/cap_05-12_abe5.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-123-the-leaf_s-handsome-devil_/cap_04-54_dcae.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-125-the-sand-shinobi-allies-of-the-leaf/cap_04-54_1654.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-126-showdown-gaara-vs-kimimaro_/cap_04-54_020d.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-128-a-cry-on-deaf-ears/cap_00-06-36_0415.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-130-father-and-son_-the-broken-crest/cap_00-04-23_22d4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-131-the-secrets-of-the-mangekyo-sharingan_/cap_00-04-31_6f74.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-133-a-plea-from-a-friend/cap_04-57_a267.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-135-the-promise-that-could-not-be-kept/cap_04-50_2d2f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-141-sakura_s-determination/cap_06-36_03dc.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-147-a-clash-of-fate-you-can_t-bring-me-down/cap_06-36_c868.jpg",
-    "https://www.animehistory.org/uploads/screencaps/naruto-episode-220-departure/cap_00-04-47_c6f9.jpg",
-  ],
-  5: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E002-The-Akatsuki-Makes-Its-Move/cap_00-05-51_6c8f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E004-The-Jinchuriki-of-Sand/cap_00-04-40_7fbb.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E007-Run-Kankuro/cap_00-04-40_0569.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E009-The-Jinchuriki-s-Tears/cap_00-04-40_1692.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E012-The-Retired-Granny-s-Resolve/cap_00-04-40_40f0.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E014-Naruto-s-Growth/cap_00-04-40_5201.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E017-The-Death-of-Gaara/cap_00-04-40_6959.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E019-Traps-Activate-Team-Guy-s-Enemy/cap_00-04-40_7235.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E021-Sasori-s-Real-Face/cap_00-04-40_4dd1.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E024-The-Third-Kazekage/cap_00-04-40_733b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E026-Puppet-Fight-10-vs-100/cap_00-04-40_2dbf.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E029-Kakashi-Enlightened/cap_00-04-45_2e11.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E031-The-Legacy/cap_00-04-40_3b85.jpg",
-  ],
-  6: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E033-The-New-Target/cap_00-04-40_5952.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E035-An-Unnecessary-Addition/cap_00-04-40_2ab4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E037-Untitled/cap_00-04-40_7aaa.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E039-The-Tenchi-Bridge/cap_00-04-40_0a49.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E041-The-Top-Secret-Mission-Begins/cap_00-04-40_04d9.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E043-Sakura-s-Tears/cap_00-04-40_6413.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E045-The-Consequences-of-Betrayal/cap_00-04-40_75c8.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E047-Infiltration-The-Den-of-the-Snake/cap_00-04-40_3c5d.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E049-Something-Important/cap_00-04-40_0523.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E051-Reunion/cap_00-04-40_310a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E053-Title/cap_00-04-39_1e99.jpg",
-  ],
-  7: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E055-Wind/cap_00-04-50_288f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E071-My-Friend/cap_00-04-40_32ad.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E073-Akatsuki-s-Invasion/cap_00-04-40_610b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E075-The-Old-Monk-s-Prayer/cap_00-04-45_75ce.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E077-Climbing-Silver/cap_00-04-45_2c98.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E079-Unfulfilled-Scream/cap_00-04-49_53b8.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E081-Shattering-News/cap_00-04-45_0591.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E083-Target-Locked-On/cap_00-04-40_092a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E085-The-Terrifying-Secret/cap_00-04-40_088e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E087-When-You-Curse-Someone-You-Dig-Your-Own-Grave/cap_00-04-40_6146.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E089-The-Price-of-Power/cap_00-07-07_7540.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E112-A-Place-to-Return-To/cap_00-04-48_61da.jpg",
-  ],
-  8: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E090-A-Shinobi-s-Determination/cap_00-06-13_7cbf.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E113-The-Serpent-s-Pupil/cap_00-04-52_6b34.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E115-Zabuza-s-Blade/cap_00-04-43_5874.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E117-Jugo-of-the-Northern-Hideout/cap_00-04-43_618b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E121-Assemble/cap_00-04-38_520b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E122-The-Hunt/cap_00-04-52_5edf.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E124-Art/cap_00-04-38_3949.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E126-Twilight/cap_00-04-38_0ce1.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E128-Tales-of-a-Gutsy-Ninja-Part-2/cap_00-04-38_5d27.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E130-The-Man-Who-Became-God/cap_00-04-38_158a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E132-In-Attendance-the-Six-Paths-of-Pain/cap_00-04-38_630b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E133-The-Tale-of-Jiraiya-the-Gallant/cap_00-04-38_7832.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E135-The-Longest-Moment/cap_00-04-38_2539.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E137-Amaterasu/cap_00-04-38_0c5c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E139-The-Mystery-of-Tobi/cap_00-04-38_5903.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E141-Truth/cap_00-04-43_54de.jpg",
-  ],
-  9: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E142-Battle-of-Unikyo/cap_00-04-43_29db.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E152-Somber-News/cap_00-04-38_076c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E154-Decryption/cap_00-04-38_66a1.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E156-Surpassing-the-Master/cap_00-04-38_7b46.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E158-Power-to-Believe/cap_00-04-43_79cd.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E160-Mystery-of-Pain/cap_00-04-48_186b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E162-Pain-to-the-World/cap_00-04-43_6fc4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E164-Danger-Sage-Mode-Limit-Reached/cap_00-04-43_4fdd.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E165-Nine-Tails-Captured/cap_00-04-38_62aa.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E167-Planetary-Devastation/cap_00-04-38_6f51.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E169-The-Two-Students/cap_00-04-43_6845.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E173-Origin-of-Pain/cap_00-04-43_055c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E175-Hero-of-the-Hidden-Leaf/cap_00-04-38_48e8.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E178-Iruka-s-Decision/cap_00-04-43_2067.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E204-Power-of-the-Five-Kage/cap_00-04-49_7220.jpg",
-  ],
-  10: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E180-Inari-s-Courage-Put-to-the-Test/cap_00-04-38_0167.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E197-The-Sixth-Hokage-Danzo/cap_00-04-40_671f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E199-Enter-the-Five-Kage/cap_00-04-40_75c6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E201-Painful-Decision/cap_00-04-39_577d.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E203-Sasuke-s-Ninja-Way/cap_00-04-44_0840.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E205-Declaration-of-War/cap_00-04-40_29c3.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E207-The-Tailed-Beast-vs-The-Tailless-Tailed-Beast/cap_00-04-40_62e6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E209-Danzo-s-Right-Arm/cap_00-04-40_66cc.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E211-Danzo-Shimura/cap_00-04-39_59a9.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E213-Lost-Bonds/cap_00-04-45_296a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E215-Two-Fates/cap_00-04-40_31af.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E217-The-Infiltrator/cap_00-04-44_0c56.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E219-Kakashi-Hatake-the-Hokage/cap_00-04-39_7b06.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E221-Storage/cap_00-04-39_0485.jpg",
-  ],
-  11: [
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E220-Prophecy-of-the-Great-Lord-Elder/cap_00-04-44_08bc.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E222-The-Five-Kage-s-Decision/cap_00-04-49_75f3.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E244-Killer-Bee-and-Motoi/cap_00-04-39_4eb6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E246-The-Orange-Spark/cap_00-05-08_7557.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E248-The-Fourth-Hokage-s-Death-Match/cap_00-04-39_459e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E250-Battle-in-Paradise-Odd-Beast-vs-The-Monster/cap_00-04-44_26d6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E252-The-Angelic-Herald-of-Death/cap_00-04-39_6dc8.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E254-The-Super-Secret-S-Rank-Mission/cap_00-04-44_6d78.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E255-The-Artist-Returns/cap_00-04-39_5312.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E257-Meet-the-Boys/cap_00-04-44_387c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E262-War-Begins/cap_00-04-39_30c4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E264-Secrets-of-the-Reanimation-Jutsu/cap_00-04-39_52dd.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E266-The-First-and-Last-Opponent/cap_00-04-44_7cb6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E268-Battleground/cap_00-04-43_1fa0.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E270-Golden-Bonds/cap_00-04-39_2618.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E273-True-Kindness/cap_00-04-43_7a8b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E274-The-Complete-Ino-Shika-Cho-Formation/cap_00-04-39_7cd1.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E276-Attack-of-the-Gedo-Statue/cap_00-04-43_612a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E278-Medic-Ninja-in-Danger/cap_00-04-43_7f0b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E283-Two-Suns/cap_00-04-43_4e2e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E297-A-Father-s-Hope-A-Mother-s-Love/cap_00-04-39_0c6f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E299-The-Acknowledged-One/cap_00-04-43_2e38.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E301-Paradox/cap_00-04-38_34d1.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E307-Fading-Moonlight/cap_00-04-39_602a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E321-Reinforcements-Arrive/cap_00-04-39_7295.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E323-The-Five-Kage-Assemble/cap_00-04-38_700e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E325-Jinchuriki-vs-Jinchuriki/cap_00-04-43_05d3.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E327-Nine-Tails/cap_00-04-38_5955.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E329-Two-Man-Team/cap_00-04-38_5c46.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E331-Eyes-That-See-in-the-Dark/cap_00-04-43_38cf.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E333-The-Risks-of-the-Reanimation-Jutsu/cap_00-04-38_4a45.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E335-To-Each-Their-Own-Leaf/cap_00-04-38_12eb.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E336-Kabuto-Yakushi/cap_00-04-48_4242.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E338-Izanagi-and-Izanami/cap_00-04-38_0e6e.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E340-Reanimation-Jutsu-Release/cap_00-04-38_6c65.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E342-Secret-of-the-Transportation-Technique/cap_00-04-38_4527.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E344-Obito-and-Madara/cap_00-04-38_123c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E346-World-of-Dreams/cap_00-04-38_49a8.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E351-Hashirama-s-Cells/cap_00-04-38_7aa4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E360-Jonin-Leader/cap_00-04-39_77ce.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E363-The-Allied-Shinobi-Forces-Jutsu/cap_00-04-38_3945.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E365-Those-Who-Dance-in-the-Shadows/cap_00-04-39_0cc2.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E367-Hashirama-and-Madara/cap_00-04-39_26a9.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E369-My-True-Dream/cap_00-04-39_4a83.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E371-Hole/cap_00-04-39_3b3d.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E373-Team-7-Assemble/cap_00-04-38_7b67.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E375-Kakashi-vs-Obito/cap_00-04-39_27cb.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E378-The-Ten-Tails-Jinchuriki/cap_00-04-38_7102.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E380-The-Day-Naruto-Was-Born/cap_00-04-38_1b5c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E382-A-Shinobi-s-Dream/cap_00-04-38_663f.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E384-A-Heart-Filled-With-Comrades/cap_00-04-39_7b93.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E386-I-m-Always-Watching/cap_00-04-38_09b7.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E388-My-First-Friend/cap_00-04-38_6517.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E392-The-Hidden-Heart/cap_00-04-43_6aff.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E414-The-Brink-of-Death/cap_00-04-38_738b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E415-The-Two-Mangekyo/cap_00-04-38_44c3.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E418-The-Blue-Beast-vs-Six-Paths-Madara/cap_00-04-38_6650.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E420-The-Eight-Inner-Gates-Formation/cap_00-04-43_7910.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E424-To-Rise-Up/cap_00-04-43_1f61.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E426-The-Infinite-Tsukuyomi/cap_00-04-38_2a9a.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E429-Killer-Bee-Rappuden-Part-1/cap_00-04-43_6140.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E451-Birth-and-Death/cap_00-04-38_14ff.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E458-Truth/cap_00-04-38_60a4.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E459-She-of-the-Beginning/cap_00-04-38_4501.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E461-Hagoromo-and-Hamura/cap_00-04-48_293c.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E463-The-No-1-Most-Unpredictable-Ninja/cap_00-04-38_468b.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E471-The-Two-of-Them-Always/cap_00-04-58_30e6.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E473-The-Sharingan-Revived/cap_00-04-38_28fd.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E475-The-Final-Valley/cap_00-04-38_4946.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E477-Naruto-and-Sasuke/cap_00-04-38_0676.jpg",
-    "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E479-Naruto-Uzumaki/cap_00-04-38_3e85.jpg",
-  ],
-  12: [
-    "https://www.animeadmirers.com/boruto_imgs/boruto_ep19pic03.jpg",
-    "https://www.animeadmirers.com/boruto_imgs/boruto_ep21pic04.jpg",
-    "https://www.animeadmirers.com/boruto_imgs/boruto_ep22pic03.jpg",
-    "https://www.animeadmirers.com/boruto_imgs/boruto_ep24pic04.jpg",
-  ],
+// Each recut episode is assigned an original-episode gallery within its arc.
+// These are reconstructed anchor points (not a cut-by-cut edit decision list).
+const sourceArcs = {
+  3:  { show: "naruto", count: 12, ranges: [[81, 96]] },
+  4:  { show: "naruto", count: 22, ranges: [[98,100],[107,135],[141,142],[147,148],[220]] },
+  5:  { show: "shippuden", count: 13, ranges: [[1,32]] },
+  6:  { show: "shippuden", count: 11, ranges: [[33,53]] },
+  7:  { show: "shippuden", count: 12, ranges: [[54,56],[71,89],[92],[112]] },
+  8:  { show: "shippuden", count: 16, ranges: [[89,90],[113,118],[121,141]] },
+  9:  { show: "shippuden", count: 15, ranges: [[142,143],[152,169],[172,176],[178,179],[204]] },
+  10: { show: "shippuden", count: 14, ranges: [[180,181],[197,221]] },
+  11: { show: "shippuden", count: 71, ranges: [[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
+  12: { show: "boruto", count: 4, ranges: [[19,24]] }
 };
 
+function expandRanges(ranges) {
+  const values = [];
+  for (const range of ranges) {
+    const start = range[0];
+    const end = range.length > 1 ? range[1] : start;
+    for (let n = start; n <= end; n++) values.push(n);
+  }
+  return values;
+}
+
+function sourceForRecutEpisode(season, episode) {
+  const arc = sourceArcs[season];
+  if (!arc || episode < 1 || episode > arc.count) return null;
+
+  // Spread recut episodes across the source arc instead of grouping several
+  // recut episodes onto the same source gallery. This keeps each season's
+  // automatically assigned thumbnail gallery distinct.
+  const sourceEpisodes = expandRanges(arc.ranges);
+  const index = Math.min(
+    sourceEpisodes.length - 1,
+    Math.floor(((episode - 0.5) / arc.count) * sourceEpisodes.length)
+  );
+  return { show: arc.show, episode: sourceEpisodes[index] };
+}
 
 async function getFolder(path = "") {
   const url = path ? `${PIXELDRAIN_API}/${encodeURIComponent(path)}` : PIXELDRAIN_API;
@@ -356,28 +279,43 @@ async function discoverFutureSeasons() {
     .filter(item => item.season >= 3)
     .sort((a, b) => a.season - b.season);
 
+  // Nuvio represents Specials as Season 0. Keep it separate from Seasons 1–12.
+  const specialsFolder = root.children.find(item =>
+    item.type === "dir" && item.name.trim().toLowerCase() === "specials"
+  );
+  if (specialsFolder) seasons.push({ season: 0, path: specialsFolder.path });
+
   const results = [];
   const folders = await Promise.all(seasons.map(async season => {
     try {
       const path = season.path.replace(`/CEG3sGRE/`, "");
       return { season, folder: await getFolder(path) };
     } catch (error) {
-      console.error(`Failed to load season ${season.season}:`, error);
+      console.error(`Failed to load season ${season.season === 0 ? "Specials" : season.season}:`, error);
       return null;
     }
   }));
 
   for (const result of folders) {
     if (!result) continue;
-    for (const file of result.folder.children) {
-      if (file.type !== "file" || !file.name.toLowerCase().endsWith(".mp4")) continue;
-      const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
-      if (!match) continue;
-      const episode = Number(match[1]);
+    let files = result.folder.children.filter(file =>
+      file.type === "file" && file.name.toLowerCase().endsWith(".mp4")
+    );
+    if (result.season.season === 0) {
+      const subtitled = files.filter(file => /\(Sub\)\.mp4$/i.test(file.name));
+      if (subtitled.length) files = subtitled;
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    }
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i)
+        || file.name.match(/(?:episode|ep|e)[ ._-]*(\d+)/i);
+      if (result.season.season !== 0 && !match) continue;
+      const episode = match ? Number(match[1]) : index + 1;
       const relativePath = file.path.replace(`/CEG3sGRE/`, "").split("/").map(encodeURIComponent).join("/");
       results.push({
         id: `narucannon:${result.season.season}:${episode}`,
-        title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\(Sub\)\.mp4$/i, ""),
+        title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\d+\s+\(Sub\)\.mp4$/i, "").replace(/\s*\(Sub\)\.mp4$/i, "").replace(/\.mp4$/i, ""),
         season: result.season.season,
         episode,
         url: `${PIXELDRAIN_API}/${relativePath}`
@@ -432,15 +370,46 @@ async function getAllEpisodes() {
     released: "2004-04-28T00:00:00.000Z",
     thumbnail: thumbnails["narucannon:3:1"]
   });
+  known.push({
+    id: "narucannon:3:2", season: 3, episode: 2,
+    title: "Eye to Eye: Sharingan vs Sharingan",
+    released: "2004-05-20T00:00:00.000Z",
+    thumbnail: thumbnails["narucannon:3:2"]
+  });
 
   for (const ep of known) map.set(ep.id, ep);
 
   for (const ep of map.values()) {
-    const seasonImages = seasonThumbnails[ep.season];
-    const directImage = seasonImages && seasonImages[ep.episode - 1];
-    if (directImage) ep.thumbnail = directImage;
+    if (!ep.thumbnail) {
+      const source = sourceForRecutEpisode(ep.season, ep.episode);
+      if (source) {
+        ep.thumbnail = `/thumbnail/${source.show}/${source.episode}`;
+      }
+    }
   }
   return [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
+}
+
+// Resolves a source episode's first gallery screenshot and redirects to it.
+// The resulting URL is cached in memory to avoid repeatedly fetching gallery pages.
+async function resolveGalleryImage(show, episode) {
+  const key = `${show}:${episode}`;
+  if (thumbnailCache.has(key)) return thumbnailCache.get(key);
+
+  const page = `https://www.animehistory.org/gallery/screencaps/${show}/episode-${episode}/`;
+  const response = await fetch(page, { headers: { "User-Agent": "Mozilla/5.0 NaruCannon/1.0" } });
+  if (!response.ok) throw new Error(`Gallery page returned ${response.status}`);
+  const html = await response.text();
+
+  const matches = [...html.matchAll(/https?:\/\/(?:www\.)?animehistory\.org\/uploads\/screencaps\/[^"'<> ]+\.(?:jpg|jpeg|png|webp)/gi)];
+  const galleryImages = [...new Set(matches.map(match => match[0].replace(/&amp;/g, "&")))];
+  if (!galleryImages.length) throw new Error("No gallery image found");
+
+  // Use a representative frame from the middle of the gallery, not always
+  // its opening screenshot. Source galleries are assigned uniquely per season.
+  const imageUrl = galleryImages[Math.floor(galleryImages.length / 2)];
+  thumbnailCache.set(key, imageUrl);
+  return imageUrl;
 }
 
 app.use((req, res, next) => {
@@ -453,9 +422,10 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.0.6",
+    version: "2.2.0",
     name: "NaruCannon",
     description: showDescription,
+    logo: showArtwork,
     resources: ["catalog", "meta", "stream"],
     types: ["series"],
     catalogs: [{ type: "series", id: "narucannon", name: "NaruCannon" }]
@@ -465,38 +435,57 @@ app.get("/manifest.json", (req, res) => {
 app.get("/catalog/series/narucannon.json", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   refreshDiscovery();
-  res.json({
-    metas: [{
-      id: "narucannon",
-      type: "series",
-      name: "NaruCannon",
-      description: showDescription,
-      poster: "https://raw.githubusercontent.com/shihabali237-ai/narucannon-stremio/refs/heads/main/narucannon-poster.jpg",
-      posterShape: "poster"
-    }]
-  });
+  res.json({ metas: [{ id: "narucannon", type: "series", name: "NaruCannon", ...showMetadata }] });
 });
+
+function absoluteThumbnail(req, value) {
+  if (!value) return undefined;
+  return value.startsWith("/") ? `${req.protocol}://${req.get("host")}${value}` : value;
+}
+
+function seasonPosterFor(season, episodes, req) {
+  const first = episodes.find(ep => ep.season === season && ep.episode === 1)
+    || episodes.find(ep => ep.season === season);
+  if (first && first.thumbnail) return absoluteThumbnail(req, first.thumbnail);
+  if (season === 0) return showArtwork;
+  const source = sourceForRecutEpisode(season, 1);
+  if (source) return absoluteThumbnail(req, `/thumbnail/${source.show}/${source.episode}`);
+  return showArtwork;
+}
 
 app.get("/meta/series/narucannon.json", async (req, res) => {
   try {
     res.setHeader("Cache-Control", "no-store");
     const episodes = await getAllEpisodes();
+    const seasons = [...new Set(episodes.map(ep => ep.season))];
+    const seasonPosters = Object.fromEntries(seasons.map(season => [String(season), seasonPosterFor(season, episodes, req)]));
     res.json({
       meta: {
         id: "narucannon",
         type: "series",
         name: "NaruCannon",
-        description: showDescription,
-        poster: "https://raw.githubusercontent.com/shihabali237-ai/narucannon-stremio/refs/heads/main/narucannon-poster.jpg",
-        posterShape: "poster",
-        videos: episodes.map(ep => ({
-          id: ep.id,
-          title: ep.title,
-          released: ep.released || "2002-01-01T00:00:00.000Z",
-          season: ep.season,
-          episode: ep.episode,
-          ...(ep.thumbnail ? { thumbnail: ep.thumbnail.startsWith("/") ? `${req.protocol}://${req.get("host")}${ep.thumbnail}` : ep.thumbnail } : {})
-        }))
+        ...showMetadata,
+        app_extras: { ...showMetadata.app_extras, seasonPosters },
+        videos: episodes.map(ep => {
+          const video = {
+            id: ep.id,
+            title: ep.title,
+            season: ep.season,
+            episode: ep.episode,
+            seasonPoster: seasonPosters[String(ep.season)]
+          };
+          if (ep.released) video.released = ep.released;
+          if (ep.thumbnail) video.thumbnail = absoluteThumbnail(req, ep.thumbnail);
+          else if (ep.season === 0) video.thumbnail = showArtwork;
+          const overview = episodeOverviews[`${ep.season}:${ep.episode}`];
+          if (overview) video.overview = overview;
+          // Only pass through measured values if the upstream file source has them.
+          const measuredRuntime = runtimeOverrides.get(ep.id) || ep.runtime;
+          if (typeof measuredRuntime === "string" && measuredRuntime) video.runtime = measuredRuntime;
+          else if (Number.isFinite(measuredRuntime) && measuredRuntime > 0) video.runtime = `${Math.round(measuredRuntime / 60)} min`;
+          if (Number.isFinite(ep.rating) && ep.rating >= 0 && ep.rating <= 10) video.rating = ep.rating;
+          return video;
+        })
       }
     });
   } catch (error) {
@@ -505,6 +494,20 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
   }
 });
 
+app.get("/thumbnail/:show/:episode", async (req, res) => {
+  try {
+    const show = req.params.show;
+    const episode = Number(req.params.episode);
+    if (!["naruto", "shippuden", "boruto"].includes(show) || !Number.isInteger(episode) || episode < 1) {
+      return res.sendStatus(400);
+    }
+    const imageUrl = await resolveGalleryImage(show, episode);
+    res.redirect(302, imageUrl);
+  } catch (error) {
+    console.error("Thumbnail resolution failed:", error.message);
+    res.sendStatus(404);
+  }
+});
 
 function pixeldrainFileUrl(filePath) {
   return `${PIXELDRAIN_API}/${filePath.replace(`/CEG3sGRE/`, "").split("/").map(encodeURIComponent).join("/")}`;
@@ -519,19 +522,28 @@ async function findPixeldrainEpisode(id) {
 
   const seasonFolder = root.children.find(item => {
     if (item.type !== "dir") return false;
+    if (seasonNumber === 0) return item.name.trim().toLowerCase() === "specials";
     const match = item.name.match(/^(\d+(?:\.\d+)?)\s*-\s*(.+)$/);
     return match && Number(match[1]) === seasonNumber;
   });
   if (!seasonFolder) return null;
 
   const folder = await getFolder(seasonFolder.path.replace(`/CEG3sGRE/`, ""));
-  for (const file of folder.children) {
-    if (file.type !== "file" || !file.name.toLowerCase().endsWith(".mp4")) continue;
-    const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i);
-    if (!match || Number(match[1]) !== episodeNumber) continue;
+  let files = folder.children.filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".mp4"));
+  if (seasonNumber === 0) {
+    const subtitled = files.filter(file => /\(Sub\)\.mp4$/i.test(file.name));
+    if (subtitled.length) files = subtitled;
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  }
+  for (let index = 0; index < files.length; index++) {
+    const file = files[index];
+    const match = file.name.match(/\s(\d+)\s+\(Sub\)\.mp4$/i)
+      || file.name.match(/(?:episode|ep|e)[ ._-]*(\d+)/i);
+    const fileEpisode = match ? Number(match[1]) : (seasonNumber === 0 ? index + 1 : null);
+    if (fileEpisode !== episodeNumber) continue;
     return {
       id,
-      title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\(Sub\)\.mp4$/i, ""),
+      title: file.name.replace(/^\[NaruCannon Recut\]\s*/i, "").replace(/\s*\d+\s+\(Sub\)\.mp4$/i, "").replace(/\s*\(Sub\)\.mp4$/i, "").replace(/\.mp4$/i, ""),
       season: seasonNumber,
       episode: episodeNumber,
       url: pixeldrainFileUrl(file.path)
@@ -539,6 +551,70 @@ async function findPixeldrainEpisode(id) {
   }
   return null;
 }
+
+// Runtime scanner: protected by a secret stored in Render's environment.
+// It probes the remote Pixeldrain media URL directly; it does not download full videos.
+async function probeRuntime(url) {
+  const { stdout } = await execFileAsync(ffprobePath, [
+    "-v", "error",
+    "-user_agent", "NaruCannonRuntimeScanner/1.0",
+    "-rw_timeout", "45000000",
+    "-analyzeduration", "10000000",
+    "-probesize", "10000000",
+    "-show_entries", "format=duration",
+    "-of", "default=noprint_wrappers=1:nokey=1",
+    url
+  ], { timeout: 55000, maxBuffer: 1024 * 1024 });
+  const seconds = Number(stdout.trim());
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("ffprobe did not return a valid duration");
+  return { seconds: Math.round(seconds), runtime: `${Math.round(seconds / 60)} min` };
+}
+
+app.get("/admin/runtime-scan", async (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) {
+    return res.sendStatus(404);
+  }
+  try {
+    const all = await getAllEpisodes();
+    const seasonFilter = req.query.season === undefined ? null : Number(req.query.season);
+    const episodeFilter = req.query.episode === undefined ? null : Number(req.query.episode);
+    let targets = all.filter(ep =>
+      (seasonFilter === null || ep.season === seasonFilter) &&
+      (episodeFilter === null || ep.episode === episodeFilter)
+    );
+    if (req.query.limit !== undefined) {
+      const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 1));
+      targets = targets.slice(0, limit);
+    }
+    const results = [];
+    // Keep the number of simultaneous remote probes low for Pixeldrain.
+    for (let i = 0; i < targets.length; i += 2) {
+      const batch = targets.slice(i, i + 2);
+      const probed = await Promise.all(batch.map(async ep => {
+        try {
+          const source = await findPixeldrainEpisode(ep.id);
+          if (!source) throw new Error("Matching Pixeldrain file was not found");
+          const measured = await probeRuntime(source.url);
+          runtimeOverrides.set(ep.id, measured.runtime);
+          return { id: ep.id, title: ep.title || source.title, ...measured };
+        } catch (error) {
+          return { id: ep.id, title: ep.title, error: error.message };
+        }
+      }));
+      results.push(...probed);
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      scanned: results.length,
+      successful: results.filter(item => item.runtime).length,
+      failed: results.filter(item => item.error).length,
+      results
+    });
+  } catch (error) {
+    console.error("Runtime scan failed:", error);
+    res.status(500).json({ error: "Runtime scan failed", detail: error.message });
+  }
+});
 
 app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
   try {
