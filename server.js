@@ -776,20 +776,48 @@ app.get("/runtime-test", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.type("html").send(`<!doctype html>
 <html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NaruCannon runtime test</title>
-<style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #555;font:inherit}input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}</style>
+<title>NaruCannon runtime scanner</title>
+<style>
+body{font:16px system-ui;max-width:620px;margin:28px auto;padding:0 16px;background:#111;color:#eee}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border-radius:8px;border:1px solid #555;font:inherit}
+input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:650}button:disabled{opacity:.55}
+#episodes{background:#202020;border-radius:9px;padding:12px;margin-top:12px;max-height:48vh;overflow:auto}
+#episodes ol{margin:8px 0;padding-left:30px}#episodes li{padding:3px 0}small{color:#aaa}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}
+</style>
 <h2>NaruCannon runtime scanner</h2>
-<p>Scan one complete season at a time. Enter your Render RUNTIME_SCAN_KEY; it is sent directly to this server and is not saved by this page.</p>
-<form id="test">
-<label>Season number<input id="season" type="number" min="0" max="12" value="3" required></label>
-<label>Secret key<input id="key" type="password" autocomplete="off" required></label>
-<button id="scan">Scan selected season</button>
-</form>
-<p>Start with Season 3. Season 0 is reserved for Specials.</p>
+<p>Choose a season, enter your Render key, then load its episode list. The list will show the episode numbers found before you scan.</p>
+<label>Season number<input id="season" type="number" min="0" max="12" value="3"></label>
+<label>Secret key<input id="key" type="password" autocomplete="off" placeholder="RUNTIME_SCAN_KEY"></label>
+<button id="load" type="button">Load episode list</button>
+<section id="episodes" hidden></section>
+<button id="scan" type="button" disabled>Scan this season</button>
 <pre id="result">Ready when you are.</pre>
 <script>
-document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const season=Number(document.getElementById('season').value);const out=document.getElementById('result');const button=document.getElementById('scan');if(!Number.isInteger(season)||season<0||season>12){out.textContent='Enter a season number from 0 to 12.';return;}button.disabled=true;button.textContent='Scanning…';out.textContent='Scanning Season '+season+'. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+encodeURIComponent(season)+'&limit=250',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';button.disabled=false;button.textContent='Scan selected season';}});
+const seasonEl=document.getElementById('season'),keyEl=document.getElementById('key');
+const loadBtn=document.getElementById('load'),scanBtn=document.getElementById('scan');
+const list=document.getElementById('episodes'),out=document.getElementById('result');
+let loadedSeason=null;
+function credentials(){const season=Number(seasonEl.value),key=keyEl.value.trim();if(!Number.isInteger(season)||season<0||season>12){out.textContent='Enter a season number from 0 to 12.';return null;}if(!key){out.textContent='Enter your Render runtime scan key.';return null;}return {season,key};}
+seasonEl.addEventListener('change',()=>{loadedSeason=null;scanBtn.disabled=true;list.hidden=true;});
+loadBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;loadBtn.disabled=true;loadBtn.textContent='Loading…';scanBtn.disabled=true;out.textContent='Fetching the episode list…';list.hidden=true;try{const r=await fetch('/admin/runtime-episodes?season='+c.season,{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error||('HTTP '+r.status));loadedSeason=c.season;list.replaceChildren();const heading=document.createElement('strong');heading.textContent='Season '+data.season+': '+data.count+' episodes found';list.appendChild(heading);if(data.episodes.length){const ol=document.createElement('ol');for(const ep of data.episodes){const li=document.createElement('li');li.textContent='Episode '+ep.episode+' — '+ep.title+(ep.runtimeKnown?' ✓ runtime already saved':'');ol.appendChild(li);}list.appendChild(ol);}else{const p=document.createElement('p');p.textContent='No episodes were discovered for this season.';list.appendChild(p);}list.hidden=false;scanBtn.disabled=data.count===0;out.textContent='Episode list loaded. Check the numbers above, then scan the season.';}catch(e){out.textContent='Could not load episode list: '+e.message;}finally{loadBtn.disabled=false;loadBtn.textContent='Load episode list';}});
+scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';out.textContent='Scanning all '+list.querySelectorAll('li').length+' listed episodes. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+c.season+'&limit=250',{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(e){out.textContent='Scan request failed: '+e.message;}finally{keyEl.value='';scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
 </script></html>`);
+});
+
+app.get("/admin/runtime-episodes", async (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) return res.sendStatus(404);
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const season = Number(req.query.season);
+    if (!Number.isInteger(season) || season < 0 || season > 12) return res.status(400).json({ error: "Invalid season number" });
+    const all = await getAllEpisodes();
+    const episodes = all.filter(ep => ep.season === season).sort((a,b) => a.episode-b.episode)
+      .map(ep => ({ id: ep.id, episode: ep.episode, title: ep.title || `Episode ${ep.episode}`, runtimeKnown: runtimeOverrides.has(ep.id) }));
+    res.json({ season, count: episodes.length, episodes });
+  } catch (error) {
+    console.error("Runtime episode list failed:", error);
+    res.status(500).json({ error: "Could not load episode list", detail: error.message });
+  }
 });
 
 app.get("/admin/runtime-scan", async (req, res) => {
