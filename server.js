@@ -570,6 +570,21 @@ async function probeRuntime(url) {
   return { seconds: Math.round(seconds), runtime: `${Math.round(seconds / 60)} min` };
 }
 
+app.get("/runtime-test", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.type("html").send(`<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NaruCannon runtime test</title>
+<style>body{font:16px system-ui;max-width:520px;margin:40px auto;padding:0 18px;background:#111;color:#eee}input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border-radius:8px;border:1px solid #555;font:inherit}input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}</style>
+<h2>NaruCannon runtime test</h2>
+<p>Enter your Render RUNTIME_SCAN_KEY. It is sent directly to this server and is not saved by this page.</p>
+<form id="test"><label>Secret key<input id="key" type="password" autocomplete="off" required></label><button>Test Season 1, Episode 1</button></form>
+<pre id="result">Ready when you are.</pre>
+<script>
+document.getElementById('test').addEventListener('submit',async e=>{e.preventDefault();const key=document.getElementById('key').value;const out=document.getElementById('result');out.textContent='Testing…';try{const r=await fetch('/admin/runtime-scan?season=1&episode=1',{headers:{'x-runtime-scan-key':key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(err){out.textContent='Request failed: '+err.message;}finally{document.getElementById('key').value='';}});
+</script></html>`);
+});
+
 app.get("/admin/runtime-scan", async (req, res) => {
   if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) {
     return res.sendStatus(404);
