@@ -1,11 +1,18 @@
 const express = require("express");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const app = express();
+app.use(express.json({ limit: "256kb" }));
 const PORT = process.env.PORT || 8080;
 const PIXELDRAIN_ID = "CEG3sGRE";
 const PIXELDRAIN_API = `https://pixeldrain.net/api/filesystem/${PIXELDRAIN_ID}`;
 const CACHE_TTL = 10 * 60 * 1000;
 const RUNTIME_SCAN_KEY = process.env.RUNTIME_SCAN_KEY;
+// For persistence across Render restarts, set RUNTIME_DATA_FILE to a path on
+// an attached persistent disk (for example /var/data/narucannon-runtimes.json).
+// Without a mounted disk this local file is still useful, but the host may reset it.
+const RUNTIME_DATA_FILE = process.env.RUNTIME_DATA_FILE || path.join(__dirname, "data", "runtime-overrides.json");
 const runtimeOverrides = new Map([
   ["narucannon:1:1", "22:43"],
   ["narucannon:1:2", "18:13"],
@@ -60,12 +67,96 @@ const runtimeOverrides = new Map([
   ["narucannon:2:38", "35:55"]
 ]);
 
+function loadRuntimeOverrides() {
+  try {
+    if (!fs.existsSync(RUNTIME_DATA_FILE)) return 0;
+    const saved = JSON.parse(fs.readFileSync(RUNTIME_DATA_FILE, "utf8"));
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return 0;
+    let loaded = 0;
+    for (const [id, runtime] of Object.entries(saved)) {
+      if (!/^narucannon:(?:0|[1-9]|1[0-2]):[1-9][0-9]*$/.test(id)) continue;
+      if (typeof runtime !== "string" || !/^\d{1,3}:\d{2}$/.test(runtime)) continue;
+      runtimeOverrides.set(id, runtime);
+      loaded++;
+    }
+    return loaded;
+  } catch (error) {
+    console.error("Could not load saved runtime overrides:", error.message);
+    return 0;
+  }
+}
+
+function saveRuntimeOverrides() {
+  try {
+    fs.mkdirSync(path.dirname(RUNTIME_DATA_FILE), { recursive: true });
+    const data = Object.fromEntries(runtimeOverrides.entries());
+    const temporary = `${RUNTIME_DATA_FILE}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify(data, null, 2));
+    fs.renameSync(temporary, RUNTIME_DATA_FILE);
+    return true;
+  } catch (error) {
+    console.error("Could not persist runtime overrides:", error.message);
+    return false;
+  }
+}
+
+const loadedRuntimeOverrides = loadRuntimeOverrides();
+if (loadedRuntimeOverrides) console.log(`Loaded ${loadedRuntimeOverrides} saved runtime overrides`);
+
 const showDescription =
   "Naruto Uzumaki is a young ninja with a dream of becoming Hokage. NaruCannon Recut presents the story in a streamlined format, cutting filler, excessive recaps and unnecessary repetition while keeping the main story intact.";
 
 // Metadata for the NaruCannon presentation. No original-series IMDb score is
 // passed off as a score for this fan edit; unavailable edit-specific data is omitted.
 const showArtwork = "https://raw.githubusercontent.com/shihabali237-ai/narucannon-stremio/refs/heads/main/narucannon-poster.jpg";
+const seasonNames = {
+  "0": "Kakashi Chronicles",
+  "1": "Prologue – Land of Waves",
+  "2": "Chunin Exams / Leaf Destruction",
+  "3": "Search for Tsunade",
+  "4": "Sasuke Retrieval Mission",
+  "5": "Kazekage Rescue Mission",
+  "6": "Tenchi Bridge Reconnaissance Mission",
+  "7": "Akatsuki Suppression Mission",
+  "8": "Itachi Pursuit Mission",
+  "9": "Tale of Jiraiya the Gallant / Fated Battle Between Brothers / Pain's Assault",
+  "10": "Five Kage Summit",
+  "11": "Fourth Great Ninja War",
+  "12": "The Seventh Hokage and the Scarlet Spring"
+};
+
+const seasonVolumes = {
+  "0": "Specials (Kakashi Chronicles; separate from the 72-volume NaruCannon run)",
+  "1": "Volumes 1–4",
+  "2": "Volumes 5–16",
+  "3": "Volumes 17–19",
+  "4": "Volumes 20–27",
+  "5": "Volumes 28–31",
+  "6": "Volumes 32–34",
+  "7": "Volumes 35–37",
+  "8": "Volumes 38–40",
+  "9": "Volumes 41–48",
+  "10": "Volumes 49–51",
+  "11": "Volumes 52–72",
+  "12": "Volume 73"
+};
+
+const seasonDescriptions = {
+  "0": "Kakashi's earlier life, including his time in the ANBU Black Ops and the events that shaped him before becoming Team 7's teacher.",
+  "1": "Naruto's beginnings, Team 7's formation and the Land of Waves mission.",
+  "2": "The Chunin Exams bring rival young ninja together before the Hidden Leaf faces an invasion.",
+  "3": "Naruto travels with Jiraiya as the search for Tsunade and the next Hokage begins.",
+  "4": "The pursuit of Sasuke leads the Hidden Leaf's young ninja into a desperate retrieval mission.",
+  "5": "Naruto returns to the village and joins the effort to rescue Gaara from the Akatsuki.",
+  "6": "A mission to investigate Orochimaru's hideout brings Naruto closer to the truth about Sasuke.",
+  "7": "The Akatsuki's threat grows as the Leaf's ninja confront the organisation's expanding reach.",
+  "8": "The pursuit of Itachi and the Uchiha brothers' history move to the centre of the story.",
+  "9": "Jiraiya's mission, the brothers' fated confrontation and Pain's assault reshape the shinobi world.",
+  "10": "The Five Kage gather as the balance of power shifts and Sasuke's actions escalate the crisis.",
+  "11": "The Fourth Great Ninja War unfolds through its countdown, confrontation and climactic battles, leading into the final conflict.",
+  "12": "The story moves to the next generation with the Seventh Hokage and Sarada Uchiha."
+};
+
 const showMetadata = {
   description: showDescription,
   poster: showArtwork,
@@ -150,7 +241,9 @@ const episodeOverviews = {
   "2:37": "Gaara's transformation unleashes a terrifying new threat, forcing his opponents to confront the full extent of his power.",
   "2:38": "The Third Hokage's final stand brings the invasion conflict to a close and leaves the Hidden Leaf facing the consequences.",
   "3:1": "Itachi Uchiha and Kisame Hoshigaki arrive in the Hidden Leaf, drawing the village into a new danger connected to Naruto and the Nine-Tails.",
-  "3:2": "Sasuke confronts Itachi in a clash between Sharingan users, forcing him to face the gulf between his current abilities and his brother's power."
+  "3:2": "Sasuke confronts Itachi in a clash between Sharingan users, forcing him to face the gulf between his current abilities and his brother's power.",
+  "3:3": "Itachi and Kisame's pursuit brings Naruto into contact with Jiraiya, whose intervention reveals the danger Akatsuki poses and begins a new stage in Naruto's training.",
+  "3:4": "The clash with Itachi leaves Sasuke confronting the gap between himself and his brother, deepening his determination to gain the power needed for revenge."
 };
 
 let discoveryCache = [];
@@ -265,48 +358,10 @@ const thumbnails = {
   "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_10-13_53f9.jpg",
   "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever-/cap_17-36_f3a1.jpg",
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg",
-  "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan/cap_06-08_ea91.jpg"
+  "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan/cap_06-08_ea91.jpg",
+  "narucannon:3:3": "https://animehistory.org/uploads/screencaps/naruto-episode-084-roar_-chidori_-brother-vs-brother_/cap_01-43_8ff8.jpg",
+  "narucannon:3:4": "https://animehistory.org/uploads/screencaps/naruto-episode-085-hate-among-the-uchihas-the-last-of-the-clan_/cap_01-43_ac9d.jpg"
 };
-
-// Each recut episode is assigned an original-episode gallery within its arc.
-// These are reconstructed anchor points (not a cut-by-cut edit decision list).
-const sourceArcs = {
-  3:  { show: "naruto", count: 12, ranges: [[81, 96]] },
-  4:  { show: "naruto", count: 22, ranges: [[98,100],[107,135],[141,142],[147,148],[220]] },
-  5:  { show: "shippuden", count: 13, ranges: [[1,32]] },
-  6:  { show: "shippuden", count: 11, ranges: [[33,53]] },
-  7:  { show: "shippuden", count: 12, ranges: [[54,56],[71,89],[92],[112]] },
-  8:  { show: "shippuden", count: 16, ranges: [[89,90],[113,118],[121,141]] },
-  9:  { show: "shippuden", count: 15, ranges: [[142,143],[152,169],[172,176],[178,179],[204]] },
-  10: { show: "shippuden", count: 14, ranges: [[180,181],[197,221]] },
-  11: { show: "shippuden", count: 71, ranges: [[220,222],[243,257],[261,270],[272,278],[282,283],[296,302],[307],[321,346],[350,351],[360],[362,375],[378,388],[391,393],[414,415],[417,421],[424,427],[429],[450,451],[455],[458,463],[470,479]] },
-  12: { show: "boruto", count: 4, ranges: [[19,24]] }
-};
-
-function expandRanges(ranges) {
-  const values = [];
-  for (const range of ranges) {
-    const start = range[0];
-    const end = range.length > 1 ? range[1] : start;
-    for (let n = start; n <= end; n++) values.push(n);
-  }
-  return values;
-}
-
-function sourceForRecutEpisode(season, episode) {
-  const arc = sourceArcs[season];
-  if (!arc || episode < 1 || episode > arc.count) return null;
-
-  // Spread recut episodes across the source arc instead of grouping several
-  // recut episodes onto the same source gallery. This keeps each season's
-  // automatically assigned thumbnail gallery distinct.
-  const sourceEpisodes = expandRanges(arc.ranges);
-  const index = Math.min(
-    sourceEpisodes.length - 1,
-    Math.floor(((episode - 0.5) / arc.count) * sourceEpisodes.length)
-  );
-  return { show: arc.show, episode: sourceEpisodes[index] };
-}
 
 async function getFolder(path = "") {
   const url = path ? `${PIXELDRAIN_API}/${encodeURIComponent(path)}` : PIXELDRAIN_API;
@@ -425,17 +480,24 @@ async function getAllEpisodes() {
     released: "2004-05-20T00:00:00.000Z",
     thumbnail: thumbnails["narucannon:3:2"]
   });
+  known.push({
+    id: "narucannon:3:3", season: 3, episode: 3,
+    title: "Roar, Chidori! Brother vs. Brother!",
+    released: "2004-06-03T00:00:00.000Z",
+    thumbnail: thumbnails["narucannon:3:3"]
+  });
+  known.push({
+    id: "narucannon:3:4", season: 3, episode: 4,
+    title: "Hate Among the Uchihas: The Last of the Clan!",
+    released: "2004-06-10T00:00:00.000Z",
+    thumbnail: thumbnails["narucannon:3:4"]
+  });
 
   for (const ep of known) map.set(ep.id, ep);
 
-  for (const ep of map.values()) {
-    if (!ep.thumbnail) {
-      const source = sourceForRecutEpisode(ep.season, ep.episode);
-      if (source) {
-        ep.thumbnail = `/thumbnail/${source.show}/${source.episode}`;
-      }
-    }
-  }
+  // Episode artwork is served only from direct metadata URLs. Unmapped
+  // episodes intentionally remain without a thumbnail rather than receiving
+  // an unstable gallery-proxy URL.
   return [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
 }
 
@@ -471,7 +533,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.2.0",
+    version: "2.3.1",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
@@ -518,11 +580,13 @@ const seasonPosterArtwork = {
   // Season 11 — Fourth Great Ninja War
   "11": "https://image.tmdb.org/t/p/original/nkrSgfWrmI23hmWebNU1TjX1dV7.jpg",
   // Season 12 — The Seventh Hokage and the Scarlet Spring
-  "12": "https://assets.bubblebd.com/art/images/23008.jpeg"
+  "12": "https://assets.bubblebd.com/art/images/23008.jpeg",
+  // Specials — official Kakashi: Shadow of the ANBU Black Ops key visual.
+  "0": "https://naruto-official.com/special/anime_gallery/anime-gallery12.webp"
 };
 
 function seasonPosterFor(season) {
-  if (season === 0) return showArtwork;
+  if (season === 0) return seasonPosterArtwork["0"];
   return seasonPosterArtwork[String(season)] || showArtwork;
 }
 
@@ -538,7 +602,7 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
         type: "series",
         name: "NaruCannon",
         ...showMetadata,
-        app_extras: { ...showMetadata.app_extras, seasonPosters },
+        app_extras: { ...showMetadata.app_extras, seasonPosters, seasonNames, seasonDescriptions, seasonVolumes },
         videos: episodes.map(ep => {
           const video = {
             id: ep.id,
@@ -796,13 +860,13 @@ input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:6
 #episodes ol{margin:8px 0;padding-left:30px}#episodes li{padding:3px 0}small{color:#aaa}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}
 </style>
 <h2>NaruCannon runtime scanner</h2>
-<p>Choose one season to scan individually, or enter your Render key and use Scan Seasons 3–12 to scan all remaining seasons in sequence. Keep this page open until the full scan finishes.</p>
+<p>Choose one season to scan individually, or use Scan All Remaining Seasons. Successful scans are saved in this browser and automatically restored to the addon after a server restart. Keep this page open until the scan finishes.</p>
 <label>Season number<input id="season" type="number" min="0" max="12" value="3"></label>
 <label>Secret key<input id="key" type="password" autocomplete="off" placeholder="RUNTIME_SCAN_KEY"></label>
 <button id="load" type="button">Load episode list</button>
 <section id="episodes" hidden></section>
 <button id="scan" type="button" disabled>Scan this season</button>
-<button id="scan-all" type="button">Scan Seasons 3–12</button>
+<button id="scan-all" type="button">Scan All Remaining Seasons</button>
 <pre id="result">Ready when you are.</pre>
 <script>
 const seasonEl=document.getElementById('season'),keyEl=document.getElementById('key');
@@ -814,7 +878,35 @@ seasonEl.addEventListener('change',()=>{loadedSeason=null;scanBtn.disabled=true;
 loadBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;loadBtn.disabled=true;loadBtn.textContent='Loading…';scanBtn.disabled=true;out.textContent='Fetching the episode list…';list.hidden=true;try{const r=await fetch('/admin/runtime-episodes?season='+c.season,{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error||('HTTP '+r.status));loadedSeason=c.season;list.replaceChildren();const heading=document.createElement('strong');heading.textContent='Season '+data.season+': '+data.count+' episodes found';list.appendChild(heading);if(data.episodes.length){const ol=document.createElement('ol');for(const ep of data.episodes){const li=document.createElement('li');li.textContent='Episode '+ep.episode+' — '+ep.title+(ep.runtimeKnown?' ✓ runtime already saved':'');ol.appendChild(li);}list.appendChild(ol);}else{const p=document.createElement('p');p.textContent='No episodes were discovered for this season.';list.appendChild(p);}list.hidden=false;scanBtn.disabled=data.count===0;out.textContent='Episode list loaded. Check the numbers above, then scan the season.';}catch(e){out.textContent='Could not load episode list: '+e.message;}finally{loadBtn.disabled=false;loadBtn.textContent='Load episode list';}});
 scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';out.textContent='Scanning all '+list.querySelectorAll('li').length+' listed episodes. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+c.season+'&limit=250',{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(e){out.textContent='Scan request failed: '+e.message;}finally{keyEl.value='';scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
 
-scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;const summary=[];let total=0,success=0,failed=0;try{for(let season=3;season<=12;season++){out.textContent='Season '+season+': loading episode list…\nCompleted so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push('S'+season+': no episodes found');continue;}out.textContent='Season '+season+': scanning '+listData.count+' episodes… Keep this page open.\nCompleted so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;summary.push('S'+season+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All season scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' successful; '+failed+' failed.\nRuntimes are now available in the live addon metadata.';}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
+async function saveRuntimeResults(items,key){
+  const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');
+  for(const item of items){if(item&&item.id&&item.runtime)saved[item.id]=item.runtime;}
+  localStorage.setItem('narucannon-runtime-results-v1',JSON.stringify(saved));
+  const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});
+  const sync=await r.json();
+  if(!r.ok)throw new Error(sync.error||('Could not sync saved runtimes to addon (HTTP '+r.status+')'));
+  return {count:Object.keys(saved).length,persisted:sync.persisted===true};
+}
+async function restoreSavedRuntimes(){
+  const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');
+  const count=Object.keys(saved).length;
+  if(!count)return;
+  out.textContent='Found '+count+' saved runtimes in this browser. Enter your key and press Restore saved runtimes to sync them after a restart.';
+}
+const restoreBtn=document.createElement('button');restoreBtn.type='button';restoreBtn.textContent='Restore saved runtimes';scanAllBtn.insertAdjacentElement('beforebegin',restoreBtn);
+restoreBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}restoreBtn.disabled=true;try{const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});const d=await r.json();if(!r.ok)throw new Error(d.error||('HTTP '+r.status));out.textContent='Restored '+d.restored+' saved runtimes to the addon.'+(d.persisted?' Runtime file persisted on the server.':' Server file persistence unavailable; configure a mounted persistent disk.');}catch(e){out.textContent='Restore failed: '+e.message;}finally{restoreBtn.disabled=false;keyEl.value='';}});
+scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0,persistent=true;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){out.textContent=(season===0?'Specials':'Season '+season)+': loading episode list…
+Completed so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push((season===0?'Specials':'S'+season)+': no episodes found');continue;}out.textContent=(season===0?'Specials':'Season '+season)+': scanning '+listData.count+' episodes…
+Completed so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;const saved=await saveRuntimeResults(scanData.results,key);persistent=persistent&&saved.persisted;summary.push((season===0?'Specials':'S'+season)+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All scans finished.
+'+summary.join('
+')+'
+
+TOTAL: '+success+'/'+total+' successful; '+failed+' failed.
+'+success+' successful runtimes saved in this browser and synced to the addon.'+(persistent?' Runtime file persisted on the server.':' Server file persistence unavailable; set RUNTIME_DATA_FILE to a mounted persistent disk path to survive a restart.');}catch(e){out.textContent='Stopped: '+e.message+'
+'+summary.join('
+')+'
+Partial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
+restoreSavedRuntimes();
 </script></html>`);
 });
 
@@ -832,6 +924,22 @@ app.get("/admin/runtime-episodes", async (req, res) => {
     console.error("Runtime episode list failed:", error);
     res.status(500).json({ error: "Could not load episode list", detail: error.message });
   }
+});
+
+app.post("/admin/runtime-overrides", (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) return res.sendStatus(404);
+  const results = Array.isArray(req.body?.results) ? req.body.results : [];
+  if (results.length > 2500) return res.status(413).json({ error: "Too many runtime records" });
+  let restored = 0;
+  for (const item of results) {
+    if (!item || typeof item.id !== "string" || !/^narucannon:(?:0|[1-9]|1[0-2]):[1-9][0-9]*$/.test(item.id)) continue;
+    if (typeof item.runtime !== "string" || !/^\d{1,3}:\d{2}$/.test(item.runtime)) continue;
+    runtimeOverrides.set(item.id, item.runtime);
+    restored++;
+  }
+  const persisted = saveRuntimeOverrides();
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ restored, persisted });
 });
 
 app.get("/admin/runtime-scan", async (req, res) => {
@@ -876,8 +984,10 @@ app.get("/admin/runtime-scan", async (req, res) => {
       }));
       results.push(...probed);
     }
+    const persisted = saveRuntimeOverrides();
     res.setHeader("Cache-Control", "no-store");
     res.json({
+      persisted,
       scanned: results.length,
       successful: results.filter(item => item.runtime).length,
       failed: results.filter(item => item.error).length,
@@ -911,4 +1021,8 @@ app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`NaruCannon Pixeldrain server running on port ${PORT}`);
+  console.log(`Runtime override file: ${RUNTIME_DATA_FILE}`);
+  if (!process.env.RUNTIME_DATA_FILE) {
+    console.warn("Runtime overrides use local storage; set RUNTIME_DATA_FILE to a mounted persistent-disk path to survive host restarts.");
+  }
 });
