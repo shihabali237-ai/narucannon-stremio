@@ -1,7 +1,7 @@
 {
   "name": "narucannon-stremio",
-  "version": "2.3.5",
-  "description": "NaruCannon Nuvio addon with Pixeldrain byte-range MP4 runtime scanner",
+  "version": "2.3.7",
+  "description": "NaruCannon Nuvio addon with background Pixeldrain runtime scanner",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

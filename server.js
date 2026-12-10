@@ -1,6 +1,7 @@
 const express = require("express");
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const app = express();
 app.use(express.json({ limit: "256kb" }));
@@ -709,7 +710,7 @@ async function fetchByteRange(url, start, end) {
       "Range": `bytes=${start}-${end}`,
       "User-Agent": "NaruCannonRuntimeScanner/1.0"
     },
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(12000)
   });
   if (response.status !== 206) {
     await response.body?.cancel();
@@ -827,24 +828,23 @@ function findMovieDuration(buffer, absoluteStart = 0) {
 }
 
 async function probeRuntime(url) {
-  const first = await fetchByteRange(url, 0, 4 * 1024 * 1024 - 1);
+  const first = await fetchByteRange(url, 0, 2 * 1024 * 1024 - 1);
   let seconds = findMovieDuration(first.buffer, first.rangeStart);
   let method = "initial-range";
   if (!seconds) {
-    const tailSize = Math.min(16 * 1024 * 1024, first.totalSize);
-    const tailStart = Math.max(0, first.totalSize - tailSize);
-    const tail = await fetchByteRange(url, tailStart, first.totalSize - 1);
+    const tailSize = Math.min(4 * 1024 * 1024, first.totalSize);
+    const tail = await fetchByteRange(url, Math.max(0, first.totalSize - tailSize), first.totalSize - 1);
     seconds = findMovieDuration(tail.buffer, tail.rangeStart);
     method = "tail-range";
   }
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    throw new Error("Could not find a complete MP4 moov/mvhd duration header in the first 4 MB or final 16 MB. The file may use an unusually large metadata atom or a different container layout.");
+  if (!seconds) {
+    const tailSize = Math.min(16 * 1024 * 1024, first.totalSize);
+    const tail = await fetchByteRange(url, Math.max(0, first.totalSize - tailSize), first.totalSize - 1);
+    seconds = findMovieDuration(tail.buffer, tail.rangeStart);
+    method = "extended-tail-range";
   }
-  return {
-    seconds: Math.round(seconds),
-    runtime: `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`,
-    method
-  };
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error("Could not find the MP4 duration header in the beginning or end of the file.");
+  return { seconds: Math.round(seconds), runtime: `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`, method };
 }
 
 app.get("/runtime-test", (req, res) => {
@@ -875,8 +875,22 @@ const list=document.getElementById('episodes'),out=document.getElementById('resu
 let loadedSeason=null;
 function credentials(){const season=Number(seasonEl.value),key=keyEl.value.trim();if(!Number.isInteger(season)||season<0||season>12){out.textContent='Enter a season number from 0 to 12.';return null;}if(!key){out.textContent='Enter your Render runtime scan key.';return null;}return {season,key};}
 seasonEl.addEventListener('change',()=>{loadedSeason=null;scanBtn.disabled=true;list.hidden=true;});
-loadBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;loadBtn.disabled=true;loadBtn.textContent='Loading…';scanBtn.disabled=true;out.textContent='Fetching the episode list…';list.hidden=true;try{const r=await fetch('/admin/runtime-episodes?season='+c.season,{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error||('HTTP '+r.status));loadedSeason=c.season;list.replaceChildren();const heading=document.createElement('strong');heading.textContent='Season '+data.season+': '+data.count+' episodes found';list.appendChild(heading);if(data.episodes.length){const ol=document.createElement('ol');for(const ep of data.episodes){const li=document.createElement('li');li.textContent='Episode '+ep.episode+' — '+ep.title+(ep.runtimeKnown?' ✓ runtime already saved':'');ol.appendChild(li);}list.appendChild(ol);}else{const p=document.createElement('p');p.textContent='No episodes were discovered for this season.';list.appendChild(p);}list.hidden=false;scanBtn.disabled=data.count===0;out.textContent='Episode list loaded. Check the numbers above, then scan the season.';}catch(e){out.textContent='Could not load episode list: '+e.message;}finally{loadBtn.disabled=false;loadBtn.textContent='Load episode list';}});
-scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';out.textContent='Scanning all '+list.querySelectorAll('li').length+' listed episodes. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+c.season+'&limit=250',{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\\n'+body;}catch(e){out.textContent='Scan request failed: '+e.message;}finally{keyEl.value='';scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
+loadBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;loadBtn.disabled=true;loadBtn.textContent='Loading…';scanBtn.disabled=true;out.textContent='Fetching the episode list…';list.hidden=true;try{const r=await fetch('/admin/runtime-episodes?season='+c.season,{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error||('HTTP '+r.status));loadedSeason=c.season;list.replaceChildren();const heading=document.createElement('strong');heading.textContent='Season '+data.season+': '+data.count+' episodes found';list.appendChild(heading);if(data.episodes.length){const ol=document.createElement('ol');for(const ep of data.episodes){const li=document.createElement('li');li.textContent='Episode '+ep.episode+' — '+ep.title+(ep.runtime?' — '+ep.runtime:'');ol.appendChild(li);}list.appendChild(ol);}else{const p=document.createElement('p');p.textContent='No episodes were discovered for this season.';list.appendChild(p);}list.hidden=false;scanBtn.disabled=data.count===0;out.textContent='Episode list loaded. Check the numbers above, then scan the season.';}catch(e){out.textContent='Could not load episode list: '+e.message;}finally{loadBtn.disabled=false;loadBtn.textContent='Load episode list';}});
+async function runScan(season,key){
+  const headers={'x-runtime-scan-key':key};
+  const start=await fetch('/admin/runtime-scan/start?season='+season+'&limit=250',{headers,cache:'no-store'});
+  const job=await start.json();if(!start.ok)throw new Error(job.error||('HTTP '+start.status));
+  let state;
+  do {
+    await new Promise(resolve=>setTimeout(resolve,900));
+    const response=await fetch('/admin/runtime-scan/status?id='+encodeURIComponent(job.id),{headers,cache:'no-store'});
+    state=await response.json();if(!response.ok)throw new Error(state.error||('HTTP '+response.status));
+    out.textContent=(season===0?'Specials':'Season '+season)+': '+state.completed+'/'+state.total+' checked\n'+state.successful+' runtimes found; '+state.failed+' unavailable.\nRuntimes are being saved as they are found…';
+  } while(!state.done);
+  if(state.error)throw new Error(state.error);
+  return state;
+}
+scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';try{const result=await runScan(c.season,c.key);out.textContent='Scan complete: '+result.successful+'/'+result.total+' runtimes found; '+result.failed+' unavailable.\nThe addon metadata has been updated automatically.';loadBtn.click();}catch(e){out.textContent='Scan failed: '+e.message;}finally{scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
 
 async function saveRuntimeResults(items,key){
   const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');
@@ -894,8 +908,8 @@ async function restoreSavedRuntimes(){
   out.textContent='Found '+count+' saved runtimes in this browser. Enter your key and press Restore saved runtimes to sync them after a restart.';
 }
 const restoreBtn=document.createElement('button');restoreBtn.type='button';restoreBtn.textContent='Restore saved runtimes';scanAllBtn.insertAdjacentElement('beforebegin',restoreBtn);
-restoreBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}restoreBtn.disabled=true;try{const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});const d=await r.json();if(!r.ok)throw new Error(d.error||('HTTP '+r.status));out.textContent='Restored '+d.restored+' saved runtimes to the addon.'+(d.persisted?' Runtime file persisted on the server.':' Server file persistence unavailable; configure a mounted persistent disk.');}catch(e){out.textContent='Restore failed: '+e.message;}finally{restoreBtn.disabled=false;keyEl.value='';}});
-scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0,persistent=true;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){out.textContent=(season===0?'Specials':'Season '+season)+': loading episode list…\\nCompleted so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push((season===0?'Specials':'S'+season)+': no episodes found');continue;}out.textContent=(season===0?'Specials':'Season '+season)+': scanning '+listData.count+' episodes…\\nCompleted so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;const saved=await saveRuntimeResults(scanData.results,key);persistent=persistent&&saved.persisted;summary.push((season===0?'Specials':'S'+season)+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All scans finished.\\n'+summary.join('\\n')+'\\n\\nTOTAL: '+success+'/'+total+' successful; '+failed+' failed.\\n'+success+' successful runtimes saved in this browser and synced to the addon.'+(persistent?' Runtime file persisted on the server.':' Server file persistence unavailable; set RUNTIME_DATA_FILE to a mounted persistent disk path to survive a restart.');}catch(e){out.textContent='Stopped: '+e.message+'\\n'+summary.join('\\n')+'\\nPartial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
+restoreBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}restoreBtn.disabled=true;try{const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});const d=await r.json();if(!r.ok)throw new Error(d.error||('HTTP '+r.status));out.textContent='Restored '+d.restored+' saved runtimes to the addon.'+(d.persisted?' Runtime file persisted on the server.':' Server file persistence unavailable; configure a mounted persistent disk.');}catch(e){out.textContent='Restore failed: '+e.message;}finally{restoreBtn.disabled=false;}});
+scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){const result=await runScan(season,key);total+=result.total;success+=result.successful;failed+=result.failed;summary.push((season===0?'Specials':'S'+season)+': '+result.successful+'/'+result.total+' runtimes found');}out.textContent='All scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' runtimes found; '+failed+' unavailable.\nEvery successful runtime has been saved automatically to the addon.';}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' unavailable.';}finally{scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
 restoreSavedRuntimes();
 </script></html>`);
 });
@@ -908,7 +922,7 @@ app.get("/admin/runtime-episodes", async (req, res) => {
     if (!Number.isInteger(season) || season < 0 || season > 12) return res.status(400).json({ error: "Invalid season number" });
     const all = await getAllEpisodes();
     const episodes = all.filter(ep => ep.season === season).sort((a,b) => a.episode-b.episode)
-      .map(ep => ({ id: ep.id, episode: ep.episode, title: ep.title || `Episode ${ep.episode}`, runtimeKnown: runtimeOverrides.has(ep.id) }));
+      .map(ep => ({ id: ep.id, episode: ep.episode, title: ep.title || `Episode ${ep.episode}`, runtime: runtimeOverrides.get(ep.id) || null, runtimeKnown: runtimeOverrides.has(ep.id) }));
     res.json({ season, count: episodes.length, episodes });
   } catch (error) {
     console.error("Runtime episode list failed:", error);
@@ -932,87 +946,81 @@ app.post("/admin/runtime-overrides", (req, res) => {
   res.json({ restored, persisted });
 });
 
-app.get("/admin/runtime-scan", async (req, res) => {
-  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) {
-    return res.sendStatus(404);
+const runtimeScanJobs = new Map();
+
+async function executeRuntimeScan(job) {
+  const queue = [...job.targets];
+  async function worker() {
+    while (queue.length) {
+      const ep = queue.shift();
+      try {
+        const source = ep.url ? ep : await findPixeldrainEpisode(ep.id);
+        if (!source || !source.url) throw new Error("Matching Pixeldrain file was not found");
+        const measured = await probeRuntime(source.url);
+        runtimeOverrides.set(ep.id, measured.runtime);
+        job.results.push({ id: ep.id, title: ep.title || source.title, ...measured });
+        job.successful++;
+      } catch (error) {
+        job.results.push({ id: ep.id, title: ep.title, error: error.message });
+        job.failed++;
+      }
+      job.completed++;
+      job.persisted = saveRuntimeOverrides();
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(5, queue.length || 1) }, worker));
+  job.done = true;
+  job.finishedAt = Date.now();
+  job.persisted = saveRuntimeOverrides();
+}
+
+function makeRuntimeScanJob(season, limit) {
+  const all = getAllEpisodes();
+  return all.then(episodes => {
+    const targets = episodes.filter(ep => ep.season === season && !runtimeOverrides.has(ep.id)).slice(0, limit);
+    const id = crypto.randomUUID();
+    const job = { id, season, total: targets.length, completed: 0, successful: 0, failed: 0, done: false, persisted: true, targets, results: [], createdAt: Date.now() };
+    runtimeScanJobs.set(id, job);
+    executeRuntimeScan(job).catch(error => { console.error("Background runtime scan failed:", error); job.error = error.message; job.done = true; job.finishedAt = Date.now(); });
+    for (const [jobId, oldJob] of runtimeScanJobs) if (oldJob.done && Date.now() - (oldJob.finishedAt || oldJob.createdAt) > 30 * 60 * 1000) runtimeScanJobs.delete(jobId);
+    return job;
+  });
+}
+
+app.get("/admin/runtime-scan/start", async (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) return res.sendStatus(404);
   try {
-    const all = await getAllEpisodes();
-    const seasonFilter = req.query.season === undefined ? null : Number(req.query.season);
-    const episodeFilter = req.query.episode === undefined ? null : Number(req.query.episode);
-    let targets = all.filter(ep =>
-      (seasonFilter === null || ep.season === seasonFilter) &&
-      (episodeFilter === null || ep.episode === episodeFilter)
-    );
-    if (req.query.limit !== undefined) {
-      const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 1));
-      targets = targets.slice(0, limit);
-    }
-    const results = [];
-    // Keep the number of simultaneous remote probes low for Pixeldrain.
-    for (let i = 0; i < targets.length; i += 2) {
-      const batch = targets.slice(i, i + 2);
-      const probed = await Promise.all(batch.map(async ep => {
-        try {
-          // Discovery already resolved the exact Pixeldrain file URL. Use it
-          // directly; re-parsing the filename here can reject files that the
-          // discovery step successfully listed.
-          const source = ep.url ? ep : await findPixeldrainEpisode(ep.id);
-          if (!source || !source.url) throw new Error("Matching Pixeldrain file was not found");
-          const measured = await probeRuntime(source.url);
-          runtimeOverrides.set(ep.id, measured.runtime);
-          return { id: ep.id, title: ep.title || source.title, ...measured };
-        } catch (error) {
-          return {
-            id: ep.id,
-            title: ep.title,
-            error: error.message,
-            diagnostic: String(error.message || "Unknown MP4 metadata parsing error").trim().slice(0, 1800),
-            exitCode: null
-          };
-        }
-      }));
-      results.push(...probed);
-    }
-    const persisted = saveRuntimeOverrides();
+    const season = Number(req.query.season);
+    if (!Number.isInteger(season) || season < 0 || season > 12) return res.status(400).json({ error: "Invalid season number" });
+    const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 250));
+    const job = await makeRuntimeScanJob(season, limit);
     res.setHeader("Cache-Control", "no-store");
-    res.json({
-      persisted,
-      scanned: results.length,
-      successful: results.filter(item => item.runtime).length,
-      failed: results.filter(item => item.error).length,
-      results
-    });
+    res.status(202).json({ id: job.id, season, total: job.total, message: "Runtime scan started" });
   } catch (error) {
-    console.error("Runtime scan failed:", error);
-    res.status(500).json({ error: "Runtime scan failed", detail: error.message });
+    console.error("Runtime scan start failed:", error);
+    res.status(500).json({ error: "Could not start runtime scan", detail: error.message });
   }
 });
 
-app.get(/^\/stream\/series\/(.+)\.json$/, async (req, res) => {
+app.get("/admin/runtime-scan/status", (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) return res.sendStatus(404);
+  const job = runtimeScanJobs.get(String(req.query.id || ""));
+  if (!job) return res.status(404).json({ error: "Scan not found or expired" });
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ id: job.id, season: job.season, total: job.total, completed: job.completed, successful: job.successful, failed: job.failed, done: job.done, persisted: job.persisted, error: job.error || null, results: job.done ? job.results : undefined });
+});
+
+// Legacy route now starts a background scan and returns immediately.
+app.get("/admin/runtime-scan", async (req, res) => {
+  if (!RUNTIME_SCAN_KEY || req.get("x-runtime-scan-key") !== RUNTIME_SCAN_KEY) return res.sendStatus(404);
   try {
-    const id = decodeURIComponent(req.params[0]);
-    console.log("STREAM REQUEST:", id);
-    const episode = await findPixeldrainEpisode(id);
-    if (!episode) return res.json({ streams: [] });
-    res.json({
-      streams: [{
-        name: "NaruCannon",
-        title: episode.title,
-        url: episode.url,
-        behaviorHints: { bingeGroup: "narucannon" }
-      }]
-    });
+    const season = Number(req.query.season);
+    if (!Number.isInteger(season) || season < 0 || season > 12) return res.status(400).json({ error: "Invalid season number" });
+    const limit = Math.max(1, Math.min(250, Number(req.query.limit) || 250));
+    const job = await makeRuntimeScanJob(season, limit);
+    res.setHeader("Cache-Control", "no-store");
+    res.status(202).json({ id: job.id, season, total: job.total, message: "Runtime scan started; poll /admin/runtime-scan/status?id=" + job.id });
   } catch (error) {
-    console.error("Stream request failed:", error);
-    res.json({ streams: [] });
-  }
-});
-
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`NaruCannon Pixeldrain server running on port ${PORT}`);
-  console.log(`Runtime override file: ${RUNTIME_DATA_FILE}`);
-  if (!process.env.RUNTIME_DATA_FILE) {
-    console.warn("Runtime overrides use local storage; set RUNTIME_DATA_FILE to a mounted persistent-disk path to survive host restarts.");
+    res.status(500).json({ error: "Runtime scan failed to start", detail: error.message });
   }
 });
