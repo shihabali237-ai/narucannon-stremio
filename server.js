@@ -1061,3 +1061,7 @@ app.get("/admin/runtime-scan", async (req, res) => {
     res.status(500).json({ error: "Runtime scan failed to start", detail: error.message });
   }
 });
+// Start the HTTP server on Render's assigned port.
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`NaruCannon addon listening on port ${PORT}`);
+});
