@@ -358,7 +358,7 @@ const thumbnails = {
   "narucannon:2:37": "https://animehistory.org/uploads/screencaps/naruto-episode-078-naruto_s-ninja-handbook/cap_10-13_53f9.jpg",
   "narucannon:2:38": "https://animehistory.org/uploads/screencaps/naruto-episode-080-the-third-hokage_-forever-/cap_17-36_f3a1.jpg",
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg",
-  "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan/cap_06-08_ea91.jpg",
+  "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan_/cap_06-08_ea91.jpg",
   "narucannon:3:3": "https://animehistory.org/uploads/screencaps/naruto-episode-084-roar_-chidori_-brother-vs-brother_/cap_01-43_8ff8.jpg",
   "narucannon:3:4": "https://animehistory.org/uploads/screencaps/naruto-episode-085-hate-among-the-uchihas-the-last-of-the-clan_/cap_01-43_ac9d.jpg"
 };
@@ -533,7 +533,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.3.1",
+    version: "2.3.4",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
@@ -895,17 +895,7 @@ async function restoreSavedRuntimes(){
 }
 const restoreBtn=document.createElement('button');restoreBtn.type='button';restoreBtn.textContent='Restore saved runtimes';scanAllBtn.insertAdjacentElement('beforebegin',restoreBtn);
 restoreBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}restoreBtn.disabled=true;try{const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});const d=await r.json();if(!r.ok)throw new Error(d.error||('HTTP '+r.status));out.textContent='Restored '+d.restored+' saved runtimes to the addon.'+(d.persisted?' Runtime file persisted on the server.':' Server file persistence unavailable; configure a mounted persistent disk.');}catch(e){out.textContent='Restore failed: '+e.message;}finally{restoreBtn.disabled=false;keyEl.value='';}});
-scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0,persistent=true;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){out.textContent=(season===0?'Specials':'Season '+season)+': loading episode list…
-Completed so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push((season===0?'Specials':'S'+season)+': no episodes found');continue;}out.textContent=(season===0?'Specials':'Season '+season)+': scanning '+listData.count+' episodes…
-Completed so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;const saved=await saveRuntimeResults(scanData.results,key);persistent=persistent&&saved.persisted;summary.push((season===0?'Specials':'S'+season)+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All scans finished.
-'+summary.join('
-')+'
-
-TOTAL: '+success+'/'+total+' successful; '+failed+' failed.
-'+success+' successful runtimes saved in this browser and synced to the addon.'+(persistent?' Runtime file persisted on the server.':' Server file persistence unavailable; set RUNTIME_DATA_FILE to a mounted persistent disk path to survive a restart.');}catch(e){out.textContent='Stopped: '+e.message+'
-'+summary.join('
-')+'
-Partial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
+scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0,persistent=true;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){out.textContent=(season===0?'Specials':'Season '+season)+': loading episode list…\nCompleted so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push((season===0?'Specials':'S'+season)+': no episodes found');continue;}out.textContent=(season===0?'Specials':'Season '+season)+': scanning '+listData.count+' episodes…\nCompleted so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;const saved=await saveRuntimeResults(scanData.results,key);persistent=persistent&&saved.persisted;summary.push((season===0?'Specials':'S'+season)+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' successful; '+failed+' failed.\n'+success+' successful runtimes saved in this browser and synced to the addon.'+(persistent?' Runtime file persisted on the server.':' Server file persistence unavailable; set RUNTIME_DATA_FILE to a mounted persistent disk path to survive a restart.');}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
 restoreSavedRuntimes();
 </script></html>`);
 });
