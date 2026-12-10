@@ -518,23 +518,18 @@ async function getAllEpisodes() {
     if (!ep.thumbnail && thumbnails[ep.id]) ep.thumbnail = thumbnails[ep.id];
   }
 
-  // Resolve the selected source galleries into direct image URLs. Existing
-  // completed thumbnails always win; no image is reused for another episode.
+  // Assign thumbnail routes immediately. Do not fetch hundreds of gallery
+  // pages while building episode metadata: the meta response must stay fast.
+  // Each screenshot is resolved lazily when Stremio requests its thumbnail.
   const episodes = [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
-  const pending = episodes.filter(ep => !ep.thumbnail &&
-    thumbnailSourceEpisodes[ep.season] &&
-    ep.episode >= 1 && ep.episode <= thumbnailSourceEpisodes[ep.season].episodes.length);
+  for (const ep of episodes) {
+    if (ep.thumbnail) continue;
 
-  for (let i = 0; i < pending.length; i += 8) {
-    await Promise.all(pending.slice(i, i + 8).map(async ep => {
-      const source = thumbnailSourceEpisodes[ep.season];
-      const sourceEpisode = source.episodes[ep.episode - 1];
-      try {
-        ep.thumbnail = await resolveGalleryImage(source.show, sourceEpisode);
-      } catch (error) {
-        console.error(`Thumbnail resolution failed for ${ep.id}:`, error.message);
-      }
-    }));
+    const source = thumbnailSourceEpisodes[ep.season];
+    if (!source || ep.episode < 1 || ep.episode > source.episodes.length) continue;
+
+    const sourceEpisode = source.episodes[ep.episode - 1];
+    ep.thumbnail = `/thumbnail/${source.show}/${sourceEpisode}`;
   }
   return episodes;
 }
@@ -1061,6 +1056,8 @@ app.get("/admin/runtime-scan", async (req, res) => {
     res.status(500).json({ error: "Runtime scan failed to start", detail: error.message });
   }
 });
+
+
 // Start the HTTP server on Render's assigned port.
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`NaruCannon addon listening on port ${PORT}`);
