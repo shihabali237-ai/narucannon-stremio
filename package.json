@@ -1,7 +1,7 @@
 {
   "name": "narucannon-stremio",
-  "version": "2.3.7",
-  "description": "NaruCannon Nuvio addon with background Pixeldrain runtime scanner",
+  "version": "2.3.8",
+  "description": "NaruCannon addon with explicit arc-based episode thumbnail mappings and runtime scanner",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

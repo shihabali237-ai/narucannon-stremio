@@ -361,7 +361,26 @@ const thumbnails = {
   "narucannon:3:1": "https://animehistory.org/uploads/screencaps/naruto-episode-081-return-of-the-morning-mist/cap_19-28_ff08.jpg",
   "narucannon:3:2": "https://animehistory.org/uploads/screencaps/naruto-episode-082-eye-to-eye-sharingan-vs-sharingan_/cap_06-08_ea91.jpg",
   "narucannon:3:3": "https://animehistory.org/uploads/screencaps/naruto-episode-084-roar_-chidori_-brother-vs-brother_/cap_01-43_8ff8.jpg",
-  "narucannon:3:4": "https://animehistory.org/uploads/screencaps/naruto-episode-085-hate-among-the-uchihas-the-last-of-the-clan_/cap_01-43_ac9d.jpg"
+  "narucannon:3:4": "https://animehistory.org/uploads/screencaps/naruto-episode-085-hate-among-the-uchihas-the-last-of-the-clan_/cap_01-43_ac9d.jpg",
+  "narucannon:12:1": "https://www.animeadmirers.com/boruto_imgs/boruto_ep19pic03.jpg",
+  "narucannon:12:2": "https://www.animeadmirers.com/boruto_imgs/boruto_ep20pic02.jpg",
+  "narucannon:12:3": "https://www.animeadmirers.com/boruto_imgs/boruto_ep21pic04.jpg",
+  "narucannon:12:4": "https://www.animeadmirers.com/boruto_imgs/boruto_ep22pic03.jpg"
+};
+
+// Explicit one-to-one gallery selections for episodes that were still missing
+// artwork. The arrays are hand-selected in arc order; no proportional spreading.
+const thumbnailSourceEpisodes = {
+  0:  { show: "shippuden", episodes: [119] },
+  3:  { show: "naruto", episodes: [86,87,88,89,90,91,92,93] },
+  4:  { show: "naruto", episodes: [98,99,100,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125] },
+  5:  { show: "shippuden", episodes: [1,2,3,4,5,6,7,8,9,10,11,12] },
+  6:  { show: "shippuden", episodes: [33,34,35,36,37,38,39,40,41,42,43] },
+  7:  { show: "shippuden", episodes: [54,55,56,71,72,73,74,75,76,77,78,79] },
+  8:  { show: "shippuden", episodes: [113,114,115,116,117,118,121,122,123,124,125,126,127,128,129,130] },
+  9:  { show: "shippuden", episodes: [142,143,152,153,154,155,156,157,158,159,160,161,162,163,164] },
+  10: { show: "shippuden", episodes: [197,198,199,200,201,202,203,204,205,206,207,208,209,210] },
+  11: { show: "shippuden", episodes: [220,221,222,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,261,262,263,264,265,266,267,268,269,270,272,273,274,275,276,277,278,282,283,296,297,298,299,300,301,302,307,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346] }
 };
 
 async function getFolder(path = "") {
@@ -495,11 +514,29 @@ async function getAllEpisodes() {
   });
 
   for (const ep of known) map.set(ep.id, ep);
+  for (const ep of map.values()) {
+    if (!ep.thumbnail && thumbnails[ep.id]) ep.thumbnail = thumbnails[ep.id];
+  }
 
-  // Episode artwork is served only from direct metadata URLs. Unmapped
-  // episodes intentionally remain without a thumbnail rather than receiving
-  // an unstable gallery-proxy URL.
-  return [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
+  // Resolve the selected source galleries into direct image URLs. Existing
+  // completed thumbnails always win; no image is reused for another episode.
+  const episodes = [...map.values()].sort((a, b) => a.season - b.season || a.episode - b.episode);
+  const pending = episodes.filter(ep => !ep.thumbnail &&
+    thumbnailSourceEpisodes[ep.season] &&
+    ep.episode >= 1 && ep.episode <= thumbnailSourceEpisodes[ep.season].episodes.length);
+
+  for (let i = 0; i < pending.length; i += 8) {
+    await Promise.all(pending.slice(i, i + 8).map(async ep => {
+      const source = thumbnailSourceEpisodes[ep.season];
+      const sourceEpisode = source.episodes[ep.episode - 1];
+      try {
+        ep.thumbnail = await resolveGalleryImage(source.show, sourceEpisode);
+      } catch (error) {
+        console.error(`Thumbnail resolution failed for ${ep.id}:`, error.message);
+      }
+    }));
+  }
+  return episodes;
 }
 
 // Resolves a source episode's first gallery screenshot and redirects to it.
@@ -534,7 +571,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.3.4",
+    version: "2.3.8",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
