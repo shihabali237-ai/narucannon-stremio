@@ -554,8 +554,19 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
           if (overview) video.overview = overview;
           // Only pass through measured values if the upstream file source has them.
           const measuredRuntime = runtimeOverrides.get(ep.id) || ep.runtime;
-          if (typeof measuredRuntime === "string" && measuredRuntime) video.runtime = measuredRuntime;
-          else if (Number.isFinite(measuredRuntime) && measuredRuntime > 0) video.runtime = `${Math.round(measuredRuntime / 60)} min`;
+          if (typeof measuredRuntime === "string" && measuredRuntime) {
+            // Nuvio interprets a bare "22:43" as hours:minutes. Convert
+            // scanner output (minutes:seconds) to the expected minute label.
+            const mmss = measuredRuntime.match(/^(\d+):(\d{2})$/);
+            if (mmss) {
+              const totalSeconds = Number(mmss[1]) * 60 + Number(mmss[2]);
+              video.runtime = `${Math.round(totalSeconds / 60)} min`;
+            } else {
+              video.runtime = measuredRuntime;
+            }
+          } else if (Number.isFinite(measuredRuntime) && measuredRuntime > 0) {
+            video.runtime = `${Math.round(measuredRuntime / 60)} min`;
+          }
           if (Number.isFinite(ep.rating) && ep.rating >= 0 && ep.rating <= 10) video.rating = ep.rating;
           return video;
         })
@@ -785,22 +796,25 @@ input{background:#222;color:#fff}button{background:#eee;color:#111;font-weight:6
 #episodes ol{margin:8px 0;padding-left:30px}#episodes li{padding:3px 0}small{color:#aaa}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#222;padding:12px;border-radius:8px}
 </style>
 <h2>NaruCannon runtime scanner</h2>
-<p>Choose a season, enter your Render key, then load its episode list. The list will show the episode numbers found before you scan.</p>
+<p>Choose one season to scan individually, or enter your Render key and use Scan Seasons 3–12 to scan all remaining seasons in sequence. Keep this page open until the full scan finishes.</p>
 <label>Season number<input id="season" type="number" min="0" max="12" value="3"></label>
 <label>Secret key<input id="key" type="password" autocomplete="off" placeholder="RUNTIME_SCAN_KEY"></label>
 <button id="load" type="button">Load episode list</button>
 <section id="episodes" hidden></section>
 <button id="scan" type="button" disabled>Scan this season</button>
+<button id="scan-all" type="button">Scan Seasons 3–12</button>
 <pre id="result">Ready when you are.</pre>
 <script>
 const seasonEl=document.getElementById('season'),keyEl=document.getElementById('key');
-const loadBtn=document.getElementById('load'),scanBtn=document.getElementById('scan');
+const loadBtn=document.getElementById('load'),scanBtn=document.getElementById('scan'),scanAllBtn=document.getElementById('scan-all');
 const list=document.getElementById('episodes'),out=document.getElementById('result');
 let loadedSeason=null;
 function credentials(){const season=Number(seasonEl.value),key=keyEl.value.trim();if(!Number.isInteger(season)||season<0||season>12){out.textContent='Enter a season number from 0 to 12.';return null;}if(!key){out.textContent='Enter your Render runtime scan key.';return null;}return {season,key};}
 seasonEl.addEventListener('change',()=>{loadedSeason=null;scanBtn.disabled=true;list.hidden=true;});
 loadBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;loadBtn.disabled=true;loadBtn.textContent='Loading…';scanBtn.disabled=true;out.textContent='Fetching the episode list…';list.hidden=true;try{const r=await fetch('/admin/runtime-episodes?season='+c.season,{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const data=await r.json();if(!r.ok)throw new Error(data.error||('HTTP '+r.status));loadedSeason=c.season;list.replaceChildren();const heading=document.createElement('strong');heading.textContent='Season '+data.season+': '+data.count+' episodes found';list.appendChild(heading);if(data.episodes.length){const ol=document.createElement('ol');for(const ep of data.episodes){const li=document.createElement('li');li.textContent='Episode '+ep.episode+' — '+ep.title+(ep.runtimeKnown?' ✓ runtime already saved':'');ol.appendChild(li);}list.appendChild(ol);}else{const p=document.createElement('p');p.textContent='No episodes were discovered for this season.';list.appendChild(p);}list.hidden=false;scanBtn.disabled=data.count===0;out.textContent='Episode list loaded. Check the numbers above, then scan the season.';}catch(e){out.textContent='Could not load episode list: '+e.message;}finally{loadBtn.disabled=false;loadBtn.textContent='Load episode list';}});
 scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';out.textContent='Scanning all '+list.querySelectorAll('li').length+' listed episodes. Keep this page open…';try{const r=await fetch('/admin/runtime-scan?season='+c.season+'&limit=250',{headers:{'x-runtime-scan-key':c.key},cache:'no-store'});const body=await r.text();out.textContent='HTTP '+r.status+'\\n'+body;}catch(e){out.textContent='Scan request failed: '+e.message;}finally{keyEl.value='';scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
+
+scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;const summary=[];let total=0,success=0,failed=0;try{for(let season=3;season<=12;season++){out.textContent='Season '+season+': loading episode list…\nCompleted so far: '+total+' episodes';const headers={'x-runtime-scan-key':key};const listResponse=await fetch('/admin/runtime-episodes?season='+season,{headers,cache:'no-store'});const listData=await listResponse.json();if(!listResponse.ok)throw new Error('Season '+season+' list: '+(listData.error||listResponse.status));if(!listData.count){summary.push('S'+season+': no episodes found');continue;}out.textContent='Season '+season+': scanning '+listData.count+' episodes… Keep this page open.\nCompleted so far: '+total+' episodes';const scanResponse=await fetch('/admin/runtime-scan?season='+season+'&limit=250',{headers,cache:'no-store'});const scanData=await scanResponse.json();if(!scanResponse.ok)throw new Error('Season '+season+' scan: '+(scanData.error||scanResponse.status));total+=scanData.scanned;success+=scanData.successful;failed+=scanData.failed;summary.push('S'+season+': '+scanData.successful+'/'+scanData.scanned+' successful, '+scanData.failed+' failed');}out.textContent='All season scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' successful; '+failed+' failed.\nRuntimes are now available in the live addon metadata.';}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' failed.';}finally{keyEl.value='';scanAllBtn.disabled=false;loadBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
 </script></html>`);
 });
 
@@ -842,8 +856,11 @@ app.get("/admin/runtime-scan", async (req, res) => {
       const batch = targets.slice(i, i + 2);
       const probed = await Promise.all(batch.map(async ep => {
         try {
-          const source = await findPixeldrainEpisode(ep.id);
-          if (!source) throw new Error("Matching Pixeldrain file was not found");
+          // Discovery already resolved the exact Pixeldrain file URL. Use it
+          // directly; re-parsing the filename here can reject files that the
+          // discovery step successfully listed.
+          const source = ep.url ? ep : await findPixeldrainEpisode(ep.id);
+          if (!source || !source.url) throw new Error("Matching Pixeldrain file was not found");
           const measured = await probeRuntime(source.url);
           runtimeOverrides.set(ep.id, measured.runtime);
           return { id: ep.id, title: ep.title || source.title, ...measured };
