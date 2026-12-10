@@ -515,129 +515,129 @@ const thumbnails = {
   "narucannon:4:2": "https://animehistory.org/uploads/screencaps/naruto-episode-099-the-will-of-fire-still-burns_/cap_01-46_93cf.jpg",
   "narucannon:4:3": "https://www.animehistory.org/uploads/screencaps/naruto-episode-100-sensei-and-student-the-bond-of-the-shinobi/cap_01-46_b040.jpg",
   "narucannon:4:4": "https://www.animehistory.org/uploads/screencaps/naruto-episode-107-the-battle-begins-naruto-vs-sasuke/cap_01-50_9833.jpg",
-  "narucannon:4:5": "https://www.animehistory.org/uploads/screencaps/naruto-episode-108-bitter-rivals-and-broken-bonds/cap_01-50_d8bb.jpg",
+  "narucannon:4:5": "https://www.animehistory.org/uploads/screencaps/naruto-episode-108-bitter-rivals-and-broken-bonds/cap_08-12_3b2a.jpg",
   "narucannon:4:6": "https://animehistory.org/uploads/screencaps/naruto-episode-109-an-invitation-from-the-sound/cap_20-36_8fa3.jpg",
-  "narucannon:4:7": "https://www.animehistory.org/uploads/screencaps/naruto-episode-110-formation_-the-sasuke-retrieval-squad/cap_01-50_36c1.jpg",
+  "narucannon:4:7": "https://www.animehistory.org/uploads/screencaps/naruto-episode-110-formation_-the-sasuke-retrieval-squad/cap_08-07_bf8c.jpg",
   "narucannon:4:8": "https://animehistory.org/uploads/screencaps/naruto-episode-111-sound-vs-leaf/cap_17-43_5a88.jpg",
-  "narucannon:4:9": "https://animehistory.org/uploads/screencaps/naruto-episode-112-squad-mutiny-everything-falls-apart_/cap_01-50_d7f5.jpg",
+  "narucannon:4:9": "https://animehistory.org/uploads/screencaps/naruto-episode-112-squad-mutiny-everything-falls-apart_/cap_07-12_97a2.jpg",
   "narucannon:4:10": "https://www.animehistory.org/uploads/screencaps/naruto-episode-113-full-throttle-power_-choji_-ablaze_/cap_20-44_49c1.jpg",
-  "narucannon:4:11": "https://www.animehistory.org/uploads/screencaps/naruto-episode-114-good-bye-old-friend--_-i_ll-always-believe-in-you_/cap_01-50_158a.jpg",
-  "narucannon:4:12": "https://animehistory.org/uploads/screencaps/naruto-episode-115-your-opponent-is-me_/cap_01-50_41f0.jpg",
-  "narucannon:5:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E001-Homecoming/cap_00-01-35_6c62.jpg",
+  "narucannon:4:11": "https://www.animehistory.org/uploads/screencaps/naruto-episode-114-good-bye-old-friend--_-i_ll-always-believe-in-you_/cap_07-06_b83d.jpg",
+  "narucannon:4:12": "https://animehistory.org/uploads/screencaps/naruto-episode-115-your-opponent-is-me_/cap_07-06_2219.jpg",
+  "narucannon:5:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E001-Homecoming/cap_00-16-04_7aca.jpg",
   "narucannon:5:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E002-The-Akatsuki-Makes-Its-Move/cap_00-14-21_0d2b.jpg",
-  "narucannon:5:3": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E003-The-Results-of-Training/cap_00-01-34_17fd.jpg",
-  "narucannon:5:4": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E004-The-Jinchuriki-of-Sand/cap_00-01-34_5847.jpg",
-  "narucannon:5:5": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E005-The-Kazekage-Stands-Tall/cap_00-01-34_42ae.jpg",
+  "narucannon:5:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E003-The-Results-of-Training/cap_00-14-37_65d4.jpg",
+  "narucannon:5:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E004-The-Jinchuriki-of-Sand/cap_00-14-36_326f.jpg",
+  "narucannon:5:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E005-The-Kazekage-Stands-Tall/cap_00-19-00_6315.jpg",
   "narucannon:5:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E006-Mission-Cleared/cap_00-11-24_23e3.jpg",
-  "narucannon:5:7": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E007-Run-Kankuro/cap_00-01-34_64a5.jpg",
-  "narucannon:5:8": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E008-Team-Kakashi-Deployed/cap_00-01-34_03c9.jpg",
-  "narucannon:5:9": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E009-The-Jinchuriki-s-Tears/cap_00-01-34_7847.jpg",
-  "narucannon:5:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E010-Sealing-Jutsu-Nine-Phantom-Dragons/cap_00-01-34_0b23.jpg",
-  "narucannon:5:11": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E011-The-Medical-Ninja-s-Student/cap_00-01-34_7ed4.jpg",
-  "narucannon:5:12": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E012-The-Retired-Granny-s-Resolve/cap_00-01-34_1cf3.jpg",
-  "narucannon:5:13": "https://www.animehistory.org/uploads/screencaps/Naruto-Shippuden-E013-A-Meeting-With-Destiny/cap_00-01-34_2002.jpg",
-  "narucannon:6:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E033-The-New-Target/cap_00-01-34_6615.jpg",
-  "narucannon:6:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E034-Formation-New-Team-Kakashi/cap_00-01-34_5234.jpg",
-  "narucannon:6:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E035-An-Unnecessary-Addition/cap_00-01-34_74f3.jpg",
-  "narucannon:6:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E036-The-Fake-Smile/cap_00-01-34_3ddc.jpg",
-  "narucannon:6:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E037-Untitled/cap_00-01-34_6d1c.jpg",
+  "narucannon:5:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E007-Run-Kankuro/cap_00-17-56_158b.jpg",
+  "narucannon:5:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E008-Team-Kakashi-Deployed/cap_00-18-09_218c.jpg",
+  "narucannon:5:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E009-The-Jinchuriki-s-Tears/cap_00-14-41_62d2.jpg",
+  "narucannon:5:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E010-Sealing-Jutsu-Nine-Phantom-Dragons/cap_00-18-42_08a3.jpg",
+  "narucannon:5:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E011-The-Medical-Ninja-s-Student/cap_00-19-26_5a5b.jpg",
+  "narucannon:5:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E012-The-Retired-Granny-s-Resolve/cap_00-14-46_30f6.jpg",
+  "narucannon:5:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E013-A-Meeting-With-Destiny/cap_00-14-41_2489.jpg",
+  "narucannon:6:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E014-Naruto-s-Growth/cap_00-16-36_77f0.jpg",
+  "narucannon:6:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E015-The-Secret-Weapon-is-Called/cap_00-18-46_38ac.jpg",
+  "narucannon:6:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E016-The-Secret-of-Jinchuriki/cap_00-18-43_6e77.jpg",
+  "narucannon:6:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E017-The-Death-of-Gaara/cap_00-16-21_1708.jpg",
+  "narucannon:6:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E018-Charge-Tactic-Button-Hook-Entry/cap_00-18-33_3bea.jpg",
   "narucannon:6:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E019-Traps-Activate-Team-Guy-s-Enemy/cap_00-16-21_77c9.jpg",
-  "narucannon:6:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E039-The-Tenchi-Bridge/cap_00-01-34_4099.jpg",
-  "narucannon:6:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E040-The-Nine-Tails-Unleashed/cap_00-01-34_69b8.jpg",
-  "narucannon:6:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E041-The-Top-Secret-Mission-Begins/cap_00-01-34_5729.jpg",
-  "narucannon:6:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E042-Orochimaru-vs-Jinchuriki/cap_00-01-34_1c43.jpg",
-  "narucannon:6:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E043-Sakura-s-Tears/cap_00-01-34_3705.jpg",
-  "narucannon:7:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E054-Nightmare/cap_00-01-34_661d.jpg",
-  "narucannon:7:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E055-Wind/cap_00-01-34_4ba8.jpg",
+  "narucannon:6:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E020-Hiruko-vs-Two-Kunoichi/cap_00-16-36_6de6.jpg",
+  "narucannon:6:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E021-Sasori-s-Real-Face/cap_00-16-15_79c3.jpg",
+  "narucannon:6:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E022-Chiyo-s-Secret-Skills/cap_00-16-20_4b94.jpg",
+  "narucannon:6:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E023-Father-and-Mother/cap_00-18-38_3a0e.jpg",
+  "narucannon:6:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E024-The-Third-Kazekage/cap_00-16-40_6ef3.jpg",
+  "narucannon:7:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E025-Three-Minutes-Between-Life-and-Death/cap_00-19-12_51fc.jpg",
+  "narucannon:7:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E026-Puppet-Fight-10-vs-100/cap_00-18-31_3ecb.jpg",
   "narucannon:7:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E027-Impossible-Dream/cap_00-18-34_620b.jpg",
-  "narucannon:7:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E071-My-Friend/cap_00-01-34_1a1c.jpg",
-  "narucannon:7:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E072-The-Quietly-Approaching-Threat/cap_00-01-34_7cc5.jpg",
-  "narucannon:7:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E073-Akatsuki-s-Invasion/cap_00-01-34_5d06.jpg",
-  "narucannon:7:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E074-Under-the-Starry-Sky/cap_00-01-34_4054.jpg",
-  "narucannon:7:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E075-The-Old-Monk-s-Prayer/cap_00-01-34_42fb.jpg",
+  "narucannon:7:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E028-Beasts-Alive-Again/cap_00-14-37_01ab.jpg",
+  "narucannon:7:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E029-Kakashi-Enlightened/cap_00-06-44_3f20.jpg",
+  "narucannon:7:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E030-Aesthetics-of-an-Instant/cap_00-16-22_31f5.jpg",
+  "narucannon:7:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E031-The-Legacy/cap_00-19-16_338c.jpg",
+  "narucannon:7:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E032-Return-of-the-Kazekage/cap_00-14-37_7d1b.jpg",
   "narucannon:7:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E033-The-New-Target/cap_00-17-35_18b8.jpg",
-  "narucannon:7:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E077-Climbing-Silver/cap_00-01-34_49cd.jpg",
-  "narucannon:7:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E078-The-Given-Judgment/cap_00-01-34_75b2.jpg",
-  "narucannon:7:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E079-Unfulfilled-Scream/cap_00-01-34_2ce5.jpg",
-  "narucannon:8:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E113-The-Serpent-s-Pupil/cap_00-01-34_5a1c.jpg",
-  "narucannon:8:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E038-Simulation/cap_00-17-22_324b.jpg",
-  "narucannon:8:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E039-The-Tenchi-Bridge/cap_00-16-20_6b46.jpg",
-  "narucannon:8:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E040-The-Nine-Tails-Unleashed/cap_00-16-16_6265.jpg",
-  "narucannon:8:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E117-Jugo-of-the-Northern-Hideout/cap_00-01-34_166e.jpg",
-  "narucannon:8:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E042-Orochimaru-vs-Jinchuriki/cap_00-16-19_5877.jpg",
-  "narucannon:8:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E121-Assemble/cap_00-01-34_491e.jpg",
-  "narucannon:8:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E044-The-Secret-of-the-Battle/cap_00-16-19_0cbe.jpg",
-  "narucannon:8:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E123-Clash/cap_00-01-34_2a2d.jpg",
-  "narucannon:8:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E124-Art/cap_00-01-34_1fd0.jpg",
-  "narucannon:8:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E125-Disappearance/cap_00-01-34_1ed8.jpg",
-  "narucannon:8:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E127-Tales-of-a-Gutsy-Ninja-Part-1/cap_00-01-34_5061.jpg",
-  "narucannon:8:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E128-Tales-of-a-Gutsy-Ninja-Part-2/cap_00-01-34_414c.jpg",
-  "narucannon:8:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E129-Infiltrate-The-Village-Hidden-in-the-Rain/cap_00-01-34_79f4.jpg",
-  "narucannon:8:16": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E130-The-Man-Who-Became-God/cap_00-01-34_5eb0.jpg",
+  "narucannon:7:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E034-Formation-New-Team-Kakashi/cap_00-19-40_1118.jpg",
+  "narucannon:7:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E035-An-Unnecessary-Addition/cap_00-18-32_25c4.jpg",
+  "narucannon:7:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E036-The-Fake-Smile/cap_00-06-39_631e.jpg",
+  "narucannon:8:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E037-Untitled/cap_00-19-01_6384.jpg",
+  "narucannon:8:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E038-Simulation/cap_00-18-24_35d3.jpg",
+  "narucannon:8:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E039-The-Tenchi-Bridge/cap_00-18-24_1f3c.jpg",
+  "narucannon:8:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E040-The-Nine-Tails-Unleashed/cap_00-17-47_4f58.jpg",
+  "narucannon:8:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E041-The-Top-Secret-Mission-Begins/cap_00-18-32_1832.jpg",
+  "narucannon:8:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E042-Orochimaru-vs-Jinchuriki/cap_00-18-23_49ae.jpg",
+  "narucannon:8:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E043-Sakura-s-Tears/cap_00-19-27_4517.jpg",
+  "narucannon:8:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E044-The-Secret-of-the-Battle/cap_00-18-52_7fd9.jpg",
+  "narucannon:8:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E045-The-Consequences-of-Betrayal/cap_00-18-39_1654.jpg",
+  "narucannon:8:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E046-The-Unfinished-Page/cap_00-18-33_39a6.jpg",
+  "narucannon:8:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E047-Infiltration-The-Den-of-the-Snake/cap_00-19-07_2da0.jpg",
+  "narucannon:8:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E049-Something-Important/cap_00-18-03_6342.jpg",
+  "narucannon:8:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E050-The-Picture-Book-s-Story/cap_00-18-09_43aa.jpg",
+  "narucannon:8:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E051-Reunion/cap_00-17-47_701f.jpg",
+  "narucannon:8:16": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E052-The-Power-of-Uchiha/cap_00-18-05_1f5f.jpg",
   "narucannon:9:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E142-Battle-of-Unikyo/cap_00-01-34_686b.jpg",
   "narucannon:9:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E143-The-Eight-Tails-vs-Sasuke/cap_00-01-34_0557.jpg",
   "narucannon:9:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E152-Somber-News/cap_00-01-34_0a09.jpg",
-  "narucannon:9:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E056-Writhe/cap_00-14-31_1aad.jpg",
+  "narucannon:9:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E153-Following-the-Master-s-Shadow/cap_00-01-34_116e.jpg",
   "narucannon:9:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E154-Decryption/cap_00-01-34_1b47.jpg",
-  "narucannon:9:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E058-Mutiny/cap_00-15-33_2381.jpg",
+  "narucannon:9:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E155-The-First-Challenge/cap_00-01-34_0609.jpg",
   "narucannon:9:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E156-Surpassing-the-Master/cap_00-01-34_380b.jpg",
   "narucannon:9:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E157-Assault-on-the-Leaf-Village/cap_00-01-34_40c8.jpg",
   "narucannon:9:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E158-Power-to-Believe/cap_00-01-34_347f.jpg",
-  "narucannon:9:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E062-Teammate/cap_00-16-10_0fbf.jpg",
+  "narucannon:9:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E159-Pain-vs-Kakashi/cap_00-01-34_06ab.jpg",
   "narucannon:9:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E160-Mystery-of-Pain/cap_00-01-34_68ee.jpg",
   "narucannon:9:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E161-Surname-Is-Sarutobi-Given-Name-Konohamaru/cap_00-01-34_263a.jpg",
   "narucannon:9:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E162-Pain-to-the-World/cap_00-01-34_41e6.jpg",
   "narucannon:9:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E163-Explode-Sage-Mode/cap_00-01-34_1fd1.jpg",
-  "narucannon:9:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E067-Everyone-s-Struggle-to-the-Death/cap_00-16-35_6602.jpg",
+  "narucannon:9:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E164-Danger-Sage-Mode-Limit-Reached/cap_00-01-34_0609.jpg",
   "narucannon:10:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E197-The-Sixth-Hokage-Danzo/cap_00-01-34_2f41.jpg",
-  "narucannon:10:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E069-Despair/cap_00-15-48_6a96.jpg",
+  "narucannon:10:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E198-Five-Kage-Summit-s-Eve/cap_00-01-34_6a5b.jpg",
   "narucannon:10:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E199-Enter-the-Five-Kage/cap_00-01-34_5b25.jpg",
-  "narucannon:10:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E071-My-Friend/cap_00-15-45_670a.jpg",
+  "narucannon:10:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E200-Naruto-s-Plea/cap_00-01-34_613c.jpg",
   "narucannon:10:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E201-Painful-Decision/cap_00-01-34_5293.jpg",
   "narucannon:10:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E202-Racing-Lightning/cap_00-01-34_7d98.jpg",
   "narucannon:10:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E203-Sasuke-s-Ninja-Way/cap_00-01-34_5309.jpg",
-  "narucannon:10:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E075-The-Old-Monk-s-Prayer/cap_00-18-11_0617.jpg",
+  "narucannon:10:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E204-Power-of-the-Five-Kage/cap_00-01-34_0160.jpg",
   "narucannon:10:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E205-Declaration-of-War/cap_00-01-34_013d.jpg",
-  "narucannon:10:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E077-Climbing-Silver/cap_00-18-11_6a89.jpg",
+  "narucannon:10:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E206-Sakura-s-Feelings/cap_00-01-34_212f.jpg",
   "narucannon:10:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E207-The-Tailed-Beast-vs-The-Tailless-Tailed-Beast/cap_00-01-34_3af7.jpg",
   "narucannon:10:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E208-As-One-s-Friend/cap_00-01-34_168b.jpg",
-  "narucannon:10:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E081-Shattering-News/cap_00-18-09_29c2.jpg",
-  "narucannon:11:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E220-Prophecy-of-the-Great-Lord-Elder/cap_00-01-34_4ec9.jpg",
-  "narucannon:11:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E221-Storage/cap_00-01-34_75a5.jpg",
-  "narucannon:11:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E222-The-Five-Kage-s-Decision/cap_00-01-34_339a.jpg",
-  "narucannon:11:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E243-Land-Ahoy-Is-this-the-Paradise-Island/cap_00-01-34_2718.jpg",
-  "narucannon:11:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E244-Killer-Bee-and-Motoi/cap_00-01-34_200a.jpg",
-  "narucannon:11:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E245-The-Next-Challenge-Naruto-vs-The-Nine-Tails/cap_00-01-34_6917.jpg",
-  "narucannon:11:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E246-The-Orange-Spark/cap_00-01-34_7522.jpg",
-  "narucannon:11:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E247-Target-Nine-Tails/cap_00-01-34_1196.jpg",
-  "narucannon:11:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E248-The-Fourth-Hokage-s-Death-Match/cap_00-01-34_4fb8.jpg",
-  "narucannon:11:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E249-Thank-You/cap_00-01-34_17a7.jpg",
-  "narucannon:11:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E250-Battle-in-Paradise-Odd-Beast-vs-The-Monster/cap_00-01-34_454f.jpg",
-  "narucannon:11:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E251-The-Man-Named-Kisame/cap_00-01-34_63ef.jpg",
-  "narucannon:11:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E252-The-Angelic-Herald-of-Death/cap_00-01-34_22ea.jpg",
-  "narucannon:11:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E253-The-Bridge-to-Peace/cap_00-01-34_1633.jpg",
-  "narucannon:11:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E254-The-Super-Secret-S-Rank-Mission/cap_00-01-34_5f76.jpg",
-  "narucannon:11:16": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E255-The-Artist-Returns/cap_00-01-34_5b4e.jpg",
-  "narucannon:11:17": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E256-Assemble-Allied-Shinobi-Forces/cap_00-01-34_0fe5.jpg",
-  "narucannon:11:18": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E257-Meet-the-Boys/cap_00-01-34_1b38.jpg",
-  "narucannon:11:19": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E261-For-My-Friend/cap_00-01-34_5620.jpg",
-  "narucannon:11:20": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E262-War-Begins/cap_00-01-34_7481.jpg",
-  "narucannon:11:21": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E263-Sai-and-Shin/cap_00-01-34_72a9.jpg",
-  "narucannon:11:22": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E264-Secrets-of-the-Reanimation-Jutsu/cap_00-01-34_0c77.jpg",
-  "narucannon:11:23": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E265-An-Old-Nemesis-Returns/cap_00-01-34_127f.jpg",
-  "narucannon:11:24": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E266-The-First-and-Last-Opponent/cap_00-01-34_5269.jpg",
-  "narucannon:11:25": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E267-The-Brilliant-Military-Advisor-of-the-Hidden-Leaf/cap_00-01-34_427e.jpg",
-  "narucannon:11:26": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E268-Battleground/cap_00-01-34_1f61.jpg",
-  "narucannon:11:27": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E269-Forbidden-Words/cap_00-01-34_1605.jpg",
-  "narucannon:11:28": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E270-Golden-Bonds/cap_00-01-34_61fe.jpg",
-  "narucannon:11:29": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E272-Mifune-vs-Hanzo/cap_00-01-34_0828.jpg",
-  "narucannon:11:30": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E273-True-Kindness/cap_00-01-34_5d45.jpg",
-  "narucannon:11:31": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E274-The-Complete-Ino-Shika-Cho-Formation/cap_00-01-34_41c6.jpg",
-  "narucannon:11:32": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E275-A-Message-from-the-Heart/cap_00-01-34_56b9.jpg",
-  "narucannon:11:33": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E276-Attack-of-the-Gedo-Statue/cap_00-01-34_469a.jpg",
-  "narucannon:11:34": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E277-Unison-Sign/cap_00-01-34_611f.jpg",
-  "narucannon:11:35": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E278-Medic-Ninja-in-Danger/cap_00-01-34_5809.jpg",
-  "narucannon:11:36": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E282-The-Secret-Origin-of-the-Ultimate-Tag-Team/cap_00-01-34_3259.jpg",
+  "narucannon:10:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E210-The-Forbidden-Visual-Jutsu/cap_00-01-34_5eba.jpg",
+  "narucannon:11:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E082-Team-Ten/cap_00-14-14_3424.jpg",
+  "narucannon:11:2": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E083-Target-Locked-On/cap_00-14-27_0b21.jpg",
+  "narucannon:11:3": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E084-Kakuzu-s-Abilities/cap_00-14-35_0e76.jpg",
+  "narucannon:11:4": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E085-The-Terrifying-Secret/cap_00-14-12_69b4.jpg",
+  "narucannon:11:5": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E086-Shikamaru-s-Genius/cap_00-14-31_0468.jpg",
+  "narucannon:11:6": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E087-When-You-Curse-Someone-You-Dig-Your-Own-Grave/cap_00-13-01_5b24.jpg",
+  "narucannon:11:7": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E088-Wind-Style-Rasen-Shuriken/cap_00-18-01_1574.jpg",
+  "narucannon:11:8": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E089-The-Price-of-Power/cap_00-19-20_11a1.jpg",
+  "narucannon:11:9": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E090-A-Shinobi-s-Determination/cap_00-15-45_00a1.jpg",
+  "narucannon:11:10": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E091-Discovering-Orochimaru-s-Hideout/cap_00-15-40_424f.jpg",
+  "narucannon:11:11": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E092-Encounter/cap_00-15-27_285e.jpg",
+  "narucannon:11:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E093-Connecting-Hearts/cap_00-14-04_464a.jpg",
+  "narucannon:11:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E094-A-Night-of-Rain/cap_00-14-20_5db1.jpg",
+  "narucannon:11:14": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E095-The-Two-Charms/cap_00-14-18_23da.jpg",
+  "narucannon:11:15": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E096-The-Unseeing-Enemy/cap_00-14-51_75b7.jpg",
+  "narucannon:11:16": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E097-The-Labyrinth-of-Distorted-Reflection/cap_00-14-33_5e9f.jpg",
+  "narucannon:11:17": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E098-The-Target-Appears/cap_00-14-19_4ac1.jpg",
+  "narucannon:11:18": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E099-The-Rampaging-Tailed-Beast/cap_00-14-53_51d4.jpg",
+  "narucannon:11:19": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E100-Inside-the-Mist/cap_00-14-33_1666.jpg",
+  "narucannon:11:20": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E101-Everyone-s-Feelings/cap_00-14-28_14af.jpg",
+  "narucannon:11:21": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E102-Regroup/cap_00-14-53_15ae.jpg",
+  "narucannon:11:22": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E103-The-Four-Corner-Sealing-Barrier/cap_00-14-34_7ead.jpg",
+  "narucannon:11:23": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E104-Breaking-the-Crystal-Style/cap_00-16-07_5943.jpg",
+  "narucannon:11:24": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E105-The-Battle-Over-the-Barrier/cap_00-14-43_417a.jpg",
+  "narucannon:11:25": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E106-Red-Camellia/cap_00-14-28_3d5d.jpg",
+  "narucannon:11:26": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E107-Strange-Bedfellows/cap_00-14-43_3acd.jpg",
+  "narucannon:11:27": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E108-Guidepost-of-the-Camellia/cap_00-14-34_6e34.jpg",
+  "narucannon:11:28": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E109-Counterattack-of-the-Curse-Mark/cap_00-16-13_2fff.jpg",
+  "narucannon:11:29": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E110-Memory-of-Guilt/cap_00-14-29_20fc.jpg",
+  "narucannon:11:30": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E111-Shattered-Promise/cap_00-16-03_0ce4.jpg",
+  "narucannon:11:31": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E112-A-Place-to-Return-To/cap_00-14-47_5fd3.jpg",
+  "narucannon:11:32": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E113-The-Serpent-s-Pupil/cap_00-16-26_1d7d.jpg",
+  "narucannon:11:33": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E114-Eye-of-the-Hawk/cap_00-16-01_3e47.jpg",
+  "narucannon:11:34": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E115-Zabuza-s-Blade/cap_00-16-07_2e3f.jpg",
+  "narucannon:11:35": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E116-Guardian-of-the-Iron-Wall/cap_00-16-13_6ca1.jpg",
+  "narucannon:11:36": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E117-Jugo-of-the-Northern-Hideout/cap_00-16-17_3bb4.jpg",
   "narucannon:11:37": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E283-Two-Suns/cap_00-01-34_0caa.jpg",
   "narucannon:11:38": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E296-Naruto-Enters-the-Battle/cap_00-01-34_78a3.jpg",
   "narucannon:11:39": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E297-A-Father-s-Hope-A-Mother-s-Love/cap_00-01-34_3f98.jpg",
@@ -650,19 +650,19 @@ const thumbnails = {
   "narucannon:11:52": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E327-Nine-Tails/cap_00-01-34_5e71.jpg",
   "narucannon:11:55": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E330-The-Promise-of-Victory/cap_00-01-34_69a0.jpg",
   "narucannon:11:61": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E336-Kabuto-Yakushi/cap_00-01-34_1c3e.jpg",
-  "narucannon:4:13": "https://animehistory.org/uploads/screencaps/naruto-episode-116-360-degrees-of-vision-the-byakugan_s-blind-spot/cap_01-50_b812.jpg",
+  "narucannon:4:13": "https://animehistory.org/uploads/screencaps/naruto-episode-116-360-degrees-of-vision-the-byakugan_s-blind-spot/cap_07-06_de80.jpg",
   "narucannon:4:14": "https://www.animehistory.org/uploads/screencaps/naruto-episode-117-losing-is-not-an-option_/cap_19-06_aef4.jpg",
-  "narucannon:4:15": "https://animehistory.org/uploads/screencaps/naruto-episode-118-the-vessel-arrives-too-late/cap_01-50_c5d9.jpg",
-  "narucannon:4:16": "https://animehistory.org/uploads/screencaps/naruto-episode-119-miscalculation-a-new-enemy-appears_/cap_03-34_d07b.jpg",
-  "narucannon:4:17": "https://animehistory.org/uploads/screencaps/naruto-episode-120-roar-and-howl_-the-ultimate-tag-team/cap_01-50_48a9.jpg",
-  "narucannon:4:18": "https://animehistory.org/uploads/screencaps/naruto-episode-121-to-each-his-own-battle/cap_01-50_e31c.jpg",
-  "narucannon:4:19": "https://animehistory.org/uploads/screencaps/naruto-episode-122-fakeout-shikamaru_s-comeback_/cap_01-50_59a4.jpg",
-  "narucannon:4:20": "https://animehistory.org/uploads/screencaps/naruto-episode-123-the-leaf_s-handsome-devil_/cap_01-50_d61b.jpg",
-  "narucannon:4:21": "https://animehistory.org/uploads/screencaps/naruto-episode-124-the-beast-within/cap_01-50_9e85.jpg",
-  "narucannon:4:22": "https://animehistory.org/uploads/screencaps/naruto-episode-125-the-sand-shinobi-allies-of-the-leaf/cap_01-50_71f5.jpg",
+  "narucannon:4:15": "https://animehistory.org/uploads/screencaps/naruto-episode-118-the-vessel-arrives-too-late/cap_07-57_40ad.jpg",
+  "narucannon:4:16": "https://animehistory.org/uploads/screencaps/naruto-episode-119-miscalculation-a-new-enemy-appears_/cap_07-15_e974.jpg",
+  "narucannon:4:17": "https://animehistory.org/uploads/screencaps/naruto-episode-120-roar-and-howl_-the-ultimate-tag-team/cap_08-20_6fe5.jpg",
+  "narucannon:4:18": "https://animehistory.org/uploads/screencaps/naruto-episode-121-to-each-his-own-battle/cap_09-08_805a.jpg",
+  "narucannon:4:19": "https://animehistory.org/uploads/screencaps/naruto-episode-122-fakeout-shikamaru_s-comeback_/cap_06-32_880b.jpg",
+  "narucannon:4:20": "https://animehistory.org/uploads/screencaps/naruto-episode-123-the-leaf_s-handsome-devil_/cap_07-10_2380.jpg",
+  "narucannon:4:21": "https://animehistory.org/uploads/screencaps/naruto-episode-124-the-beast-within/cap_07-10_2b5c.jpg",
+  "narucannon:4:22": "https://animehistory.org/uploads/screencaps/naruto-episode-125-the-sand-shinobi-allies-of-the-leaf/cap_06-23_97f4.jpg",
   "narucannon:0:1": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E119-Boys-Life-on-the-Battlefield-Part-1/cap_00-01-34_3d61.jpg",
-  "narucannon:8:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E126-Twilight/cap_00-01-34_5fb5.jpg",
-  "narucannon:10:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E080-Last-Words/cap_00-15-54_7ca0.jpg",
+  "narucannon:8:12": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E048-Bonds/cap_00-18-24_5401.jpg",
+  "narucannon:10:13": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E209-Danzo-s-Right-Arm/cap_00-01-34_1aa8.jpg",
   "narucannon:11:46": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E321-Reinforcements-Arrive/cap_00-01-34_0865.jpg",
   "narucannon:11:48": "https://animehistory.org/uploads/screencaps/Naruto-Shippuden-E323-The-Five-Kage-Assemble/cap_00-01-34_3198.jpg",
   "narucannon:11:47": "https://cmsapi-frontend.naruto-official.com/site/api/naruto/Image/get?path=%2Fnaruto%2Fimport%2Fimages%2Fnaruto02%2F301%EF%BD%9E400%2F322%2FC004_r1_0045.jpg",
@@ -690,6 +690,557 @@ const thumbnails = {
   "narucannon:12:2": "https://www.animeadmirers.com/boruto_imgs/boruto_ep20pic02.jpg",
   "narucannon:12:3": "https://www.animeadmirers.com/boruto_imgs/boruto_ep21pic04.jpg",
   "narucannon:12:4": "https://www.animeadmirers.com/boruto_imgs/boruto_ep22pic03.jpg"
+};
+
+const episodeMetadataOverrides = {
+  "narucannon:5:1": {
+    "title": "Homecoming"
+  },
+  "narucannon:5:2": {
+    "title": "The Akatsuki Makes Its Move"
+  },
+  "narucannon:5:3": {
+    "title": "The Results of Training"
+  },
+  "narucannon:5:4": {
+    "title": "The Jinchuriki of the Sand"
+  },
+  "narucannon:5:5": {
+    "title": "The Kazekage Stands Tall"
+  },
+  "narucannon:5:6": {
+    "title": "Mission Cleared"
+  },
+  "narucannon:5:7": {
+    "title": "Run, Kankuro"
+  },
+  "narucannon:5:8": {
+    "title": "Team Kakashi, Deployed"
+  },
+  "narucannon:5:9": {
+    "title": "The Jinchuriki's Tears"
+  },
+  "narucannon:5:10": {
+    "title": "Sealing Jutsu: Nine Phantom Dragons"
+  },
+  "narucannon:5:11": {
+    "title": "The Medical Ninja's Student"
+  },
+  "narucannon:5:12": {
+    "title": "The Retired Granny's Determination"
+  },
+  "narucannon:5:13": {
+    "title": "A Meeting With Destiny"
+  },
+  "narucannon:6:1": {
+    "title": "Naruto's Growth"
+  },
+  "narucannon:6:2": {
+    "title": "The Secret Weapon Is Called..."
+  },
+  "narucannon:6:3": {
+    "title": "The Secret of Jinchuriki"
+  },
+  "narucannon:6:4": {
+    "title": "The Death of Gaara!"
+  },
+  "narucannon:6:5": {
+    "title": "Charge Tactic! Button Hook Entry!!"
+  },
+  "narucannon:6:6": {
+    "title": "Traps Activate! Team Guy's Enemy"
+  },
+  "narucannon:6:7": {
+    "title": "Hiruko vs. Two Kunoichi!"
+  },
+  "narucannon:6:8": {
+    "title": "Sasori's Real Face"
+  },
+  "narucannon:6:9": {
+    "title": "Chiyo's Secret Skills"
+  },
+  "narucannon:6:10": {
+    "title": "Father and Mother"
+  },
+  "narucannon:6:11": {
+    "title": "The Third Kazekage"
+  },
+  "narucannon:7:1": {
+    "title": "Three Minutes Between Life and Death"
+  },
+  "narucannon:7:2": {
+    "title": "Puppet Fight: 10 vs. 100!"
+  },
+  "narucannon:7:3": {
+    "title": "Impossible Dream"
+  },
+  "narucannon:7:4": {
+    "title": "Beasts: Alive Again!"
+  },
+  "narucannon:7:5": {
+    "title": "Kakashi Enlightened!"
+  },
+  "narucannon:7:6": {
+    "title": "Aesthetics of an Instant"
+  },
+  "narucannon:7:7": {
+    "title": "The Legacy"
+  },
+  "narucannon:7:8": {
+    "title": "Return of the Kazekage"
+  },
+  "narucannon:7:9": {
+    "title": "The New Target"
+  },
+  "narucannon:7:10": {
+    "title": "Formation! New Team Kakashi!"
+  },
+  "narucannon:7:11": {
+    "title": "An Unnecessary Addition"
+  },
+  "narucannon:7:12": {
+    "title": "The Fake Smile"
+  },
+  "narucannon:8:1": {
+    "title": "Team Kakashi Deployed"
+  },
+  "narucannon:8:2": {
+    "title": "Simulation"
+  },
+  "narucannon:8:3": {
+    "title": "The Tenchi Bridge"
+  },
+  "narucannon:8:4": {
+    "title": "The Nine-Tails Unleashed"
+  },
+  "narucannon:8:5": {
+    "title": "The Top-Secret Mission Begins"
+  },
+  "narucannon:8:6": {
+    "title": "Orochimaru vs. Jinchuriki"
+  },
+  "narucannon:8:7": {
+    "title": "Sakura's Tears"
+  },
+  "narucannon:8:8": {
+    "title": "The Secret of the Battle!"
+  },
+  "narucannon:8:9": {
+    "title": "The Consequences of Betrayal"
+  },
+  "narucannon:8:10": {
+    "title": "The Uncompleted Page"
+  },
+  "narucannon:8:11": {
+    "title": "Infiltration: The Den of the Snake!"
+  },
+  "narucannon:8:12": {
+    "title": "Bonds"
+  },
+  "narucannon:8:13": {
+    "title": "Something Important..."
+  },
+  "narucannon:8:14": {
+    "title": "The Picture Book's Story"
+  },
+  "narucannon:8:15": {
+    "title": "Reunion"
+  },
+  "narucannon:8:16": {
+    "title": "The Power of Uchiha"
+  },
+  "narucannon:9:1": {
+    "title": "Battle of Unikyo"
+  },
+  "narucannon:9:2": {
+    "title": "The Eight-Tails vs. Sasuke"
+  },
+  "narucannon:9:3": {
+    "title": "Somber News"
+  },
+  "narucannon:9:4": {
+    "title": "Following the Master's Shadow"
+  },
+  "narucannon:9:5": {
+    "title": "Decryption"
+  },
+  "narucannon:9:6": {
+    "title": "The First Challenge"
+  },
+  "narucannon:9:7": {
+    "title": "Surpassing the Master"
+  },
+  "narucannon:9:8": {
+    "title": "Assault on the Leaf Village"
+  },
+  "narucannon:9:9": {
+    "title": "Power to Believe"
+  },
+  "narucannon:9:10": {
+    "title": "Pain vs. Kakashi"
+  },
+  "narucannon:9:11": {
+    "title": "Mystery of Pain"
+  },
+  "narucannon:9:12": {
+    "title": "Surname Is Sarutobi, Given Name, Konohamaru!"
+  },
+  "narucannon:9:13": {
+    "title": "Pain to the World"
+  },
+  "narucannon:9:14": {
+    "title": "Explode! Sage Mode"
+  },
+  "narucannon:9:15": {
+    "title": "Danger! Sage Mode Limit Reached"
+  },
+  "narucannon:10:1": {
+    "title": "The Sixth Hokage, Danzo"
+  },
+  "narucannon:10:2": {
+    "title": "Five Kage Summit's Eve"
+  },
+  "narucannon:10:3": {
+    "title": "Enter the Five Kage!"
+  },
+  "narucannon:10:4": {
+    "title": "Naruto's Plea"
+  },
+  "narucannon:10:5": {
+    "title": "Painful Decision"
+  },
+  "narucannon:10:6": {
+    "title": "Racing Lightning"
+  },
+  "narucannon:10:7": {
+    "title": "Sasuke's Ninja Way"
+  },
+  "narucannon:10:8": {
+    "title": "Power of the Five Kage"
+  },
+  "narucannon:10:9": {
+    "title": "Declaration of War"
+  },
+  "narucannon:10:10": {
+    "title": "Sakura's Feelings"
+  },
+  "narucannon:10:11": {
+    "title": "The Tailed Beast vs. The Tailless Tailed Beast"
+  },
+  "narucannon:10:12": {
+    "title": "As One's Friend"
+  },
+  "narucannon:10:13": {
+    "title": "Danzo's Right Arm"
+  },
+  "narucannon:10:14": {
+    "title": "The Forbidden Visual Jutsu"
+  },
+  "narucannon:11:1": {
+    "title": "Team Ten"
+  },
+  "narucannon:11:2": {
+    "title": "Target: Locked On"
+  },
+  "narucannon:11:3": {
+    "title": "Kakuzu's Abilities"
+  },
+  "narucannon:11:4": {
+    "title": "The Terrifying Secret"
+  },
+  "narucannon:11:5": {
+    "title": "Shikamaru's Genius"
+  },
+  "narucannon:11:6": {
+    "title": "When You Curse Someone, You Dig Your Own Grave"
+  },
+  "narucannon:11:7": {
+    "title": "Wind Style: Rasen Shuriken!"
+  },
+  "narucannon:11:8": {
+    "title": "The Price of Power"
+  },
+  "narucannon:11:9": {
+    "title": "A Shinobi's Determination"
+  },
+  "narucannon:11:10": {
+    "title": "Discovering Orochimaru's Hideout"
+  },
+  "narucannon:11:11": {
+    "title": "Encounter"
+  },
+  "narucannon:11:12": {
+    "title": "Connecting Hearts"
+  },
+  "narucannon:11:13": {
+    "title": "A Night of Rain"
+  },
+  "narucannon:11:14": {
+    "title": "The Two Charms"
+  },
+  "narucannon:11:15": {
+    "title": "The Unseeing Enemy"
+  },
+  "narucannon:11:16": {
+    "title": "The Labyrinth of Distorted Reflection"
+  },
+  "narucannon:11:17": {
+    "title": "The Target Appears"
+  },
+  "narucannon:11:18": {
+    "title": "The Rampaging Tailed Beast"
+  },
+  "narucannon:11:19": {
+    "title": "Inside the Mist"
+  },
+  "narucannon:11:20": {
+    "title": "Everyone's Feelings"
+  },
+  "narucannon:11:21": {
+    "title": "Regroup!"
+  },
+  "narucannon:11:22": {
+    "title": "The Four-Corner Sealing Barrier"
+  },
+  "narucannon:11:23": {
+    "title": "Breaking the Crystal Style"
+  },
+  "narucannon:11:24": {
+    "title": "The Battle Over the Barrier"
+  },
+  "narucannon:11:25": {
+    "title": "Red Camellia"
+  },
+  "narucannon:11:26": {
+    "title": "Strange Bedfellows"
+  },
+  "narucannon:11:27": {
+    "title": "Guidepost of the Camellia"
+  },
+  "narucannon:11:28": {
+    "title": "Counterattack of the Curse Mark"
+  },
+  "narucannon:11:29": {
+    "title": "Memory of Guilt"
+  },
+  "narucannon:11:30": {
+    "title": "Shattered Promise"
+  },
+  "narucannon:11:31": {
+    "title": "A Place to Return To"
+  },
+  "narucannon:11:32": {
+    "title": "The Serpent's Pupil"
+  },
+  "narucannon:11:33": {
+    "title": "Eye of the Hawk"
+  },
+  "narucannon:11:34": {
+    "title": "Zabuza's Blade"
+  },
+  "narucannon:11:35": {
+    "title": "Guardian of the Iron Wall"
+  },
+  "narucannon:11:36": {
+    "title": "Jugo of the Northern Hideout"
+  },
+  "narucannon:11:37": {
+    "title": "Two Suns"
+  },
+  "narucannon:11:38": {
+    "title": "Naruto Enters the Battle"
+  },
+  "narucannon:11:39": {
+    "title": "A Father's Hope, A Mother's Love"
+  },
+  "narucannon:11:40": {
+    "title": "Contact! Naruto vs. Itachi"
+  },
+  "narucannon:11:41": {
+    "title": "The Acknowledged One"
+  },
+  "narucannon:11:42": {
+    "title": "The Mizukage, the Giant Clam, and the Mirage"
+  },
+  "narucannon:11:43": {
+    "title": "Paradox"
+  },
+  "narucannon:11:44": {
+    "title": "Terror: The Steam Imp"
+  },
+  "narucannon:11:45": {
+    "title": "Fading Moonlight"
+  },
+  "narucannon:11:46": {
+    "title": "Reinforcements Arrive"
+  },
+  "narucannon:11:47": {
+    "title": "Madara Uchiha"
+  },
+  "narucannon:11:48": {
+    "title": "The Five Kage Assemble"
+  },
+  "narucannon:11:49": {
+    "title": "The Unbreakable Mask and the Shattered Bubble"
+  },
+  "narucannon:11:50": {
+    "title": "Jinchuriki vs. Jinchuriki!!"
+  },
+  "narucannon:11:51": {
+    "title": "Four-Tails, the King of Sage Monkeys"
+  },
+  "narucannon:11:52": {
+    "title": "Nine-Tails"
+  },
+  "narucannon:11:53": {
+    "title": "Kurama"
+  },
+  "narucannon:11:54": {
+    "title": "Two-Man Team"
+  },
+  "narucannon:11:55": {
+    "title": "The Promise of Victory"
+  },
+  "narucannon:11:56": {
+    "title": "Eyes That See in the Dark"
+  },
+  "narucannon:11:57": {
+    "title": "A Will of Stone"
+  },
+  "narucannon:11:58": {
+    "title": "The Risks of the Reanimation Jutsu"
+  },
+  "narucannon:11:59": {
+    "title": "Sibling Tag Team"
+  },
+  "narucannon:11:60": {
+    "title": "To Each Their Own Leaf"
+  },
+  "narucannon:11:61": {
+    "title": "Kabuto Yakushi"
+  },
+  "narucannon:11:62": {
+    "title": "The Izanami Activated"
+  },
+  "narucannon:11:63": {
+    "title": "Izanagi and Izanami"
+  },
+  "narucannon:11:64": {
+    "title": "I Will Love You Always"
+  },
+  "narucannon:11:65": {
+    "title": "Reanimation Jutsu, Release!"
+  },
+  "narucannon:11:66": {
+    "title": "Orochimaru's Return"
+  },
+  "narucannon:11:67": {
+    "title": "The Secret of the Transportation Technique"
+  },
+  "narucannon:11:68": {
+    "title": "Who Are You?"
+  },
+  "narucannon:11:69": {
+    "title": "Obito and Madara"
+  },
+  "narucannon:11:70": {
+    "title": "I'm in Hell"
+  },
+  "narucannon:11:71": {
+    "title": "World of Dreams"
+  },
+  "narucannon:12:1": {
+    "title": "Sarada Uchiha",
+    "released": "2017-08-09T00:00:00.000Z"
+  },
+  "narucannon:12:2": {
+    "title": "The Boy with the Sharingan",
+    "released": "2017-08-16T00:00:00.000Z"
+  },
+  "narucannon:12:3": {
+    "title": "Sasuke and Sarada",
+    "released": "2017-08-23T00:00:00.000Z"
+  },
+  "narucannon:12:4": {
+    "title": "Connected Feelings",
+    "released": "2017-08-30T00:00:00.000Z"
+  },
+  "narucannon:0:1": {
+    "title": "Kakashi Chronicles",
+    "released": "2009-07-30T00:00:00.000Z"
+  },
+  "narucannon:4:5": {
+    "title": "Bitter Rivals and Broken Bonds",
+    "released": "2004-11-10T00:00:00.000Z"
+  },
+  "narucannon:4:6": {
+    "title": "An Invitation from the Sound",
+    "released": "2004-11-17T00:00:00.000Z"
+  },
+  "narucannon:4:7": {
+    "title": "Formation! The Sasuke Retrieval Squad",
+    "released": "2004-11-24T00:00:00.000Z"
+  },
+  "narucannon:4:8": {
+    "title": "Sound vs. Leaf",
+    "released": "2004-11-24T00:00:00.000Z"
+  },
+  "narucannon:4:9": {
+    "title": "Squad Mutiny: Everything Falls Apart!",
+    "released": "2004-12-01T00:00:00.000Z"
+  },
+  "narucannon:4:10": {
+    "title": "Full Throttle Power! Choji, Ablaze!",
+    "released": "2004-12-08T00:00:00.000Z"
+  },
+  "narucannon:4:11": {
+    "title": "Good-bye Old Friend...! I'll Always Believe in You!",
+    "released": "2004-12-15T00:00:00.000Z"
+  },
+  "narucannon:4:12": {
+    "title": "Your Opponent Is Me!",
+    "released": "2004-12-22T00:00:00.000Z"
+  },
+  "narucannon:4:13": {
+    "title": "360 Degrees of Vision: The Byakugan's Blind Spot",
+    "released": "2005-01-05T00:00:00.000Z"
+  },
+  "narucannon:4:14": {
+    "title": "Losing Is Not an Option!",
+    "released": "2005-01-05T00:00:00.000Z"
+  },
+  "narucannon:4:15": {
+    "title": "The Vessel Arrives Too Late",
+    "released": "2005-01-12T00:00:00.000Z"
+  },
+  "narucannon:4:16": {
+    "title": "Miscalculation: A New Enemy Appears!",
+    "released": "2005-01-19T00:00:00.000Z"
+  },
+  "narucannon:4:17": {
+    "title": "Roar and Howl! The Ultimate Tag Team",
+    "released": "2005-02-02T00:00:00.000Z"
+  },
+  "narucannon:4:18": {
+    "title": "To Each His Own Battle",
+    "released": "2005-02-09T00:00:00.000Z"
+  },
+  "narucannon:4:19": {
+    "title": "Fakeout: Shikamaru's Comeback!",
+    "released": "2005-02-16T00:00:00.000Z"
+  },
+  "narucannon:4:20": {
+    "title": "The Leaf's Handsome Devil!",
+    "released": "2005-02-23T00:00:00.000Z"
+  },
+  "narucannon:4:21": {
+    "title": "The Beast Within",
+    "released": "2005-03-02T00:00:00.000Z"
+  },
+  "narucannon:4:22": {
+    "title": "The Sand Shinobi: Allies of the Leaf",
+    "released": "2005-03-09T00:00:00.000Z"
+  }
 };
 
 // Explicit one-to-one gallery selections for episodes that were still missing
@@ -824,7 +1375,11 @@ async function getAllEpisodes() {
     thumbnail: thumbnails["narucannon:3:4"]
   });
 
-  for (const ep of known) map.set(ep.id, ep);
+  for (const ep of known) map.set(ep.id, { ...map.get(ep.id), ...ep });
+  for (const [id, metadata] of Object.entries(episodeMetadataOverrides)) {
+    const [, season, episode] = id.split(":");
+    map.set(id, { id, season: Number(season), episode: Number(episode), ...map.get(id), ...metadata });
+  }
   for (const ep of map.values()) {
     if (!ep.thumbnail && thumbnails[ep.id]) ep.thumbnail = thumbnails[ep.id];
   }
