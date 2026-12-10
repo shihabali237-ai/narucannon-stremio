@@ -566,7 +566,7 @@ app.get("/manifest.json", (req, res) => {
   refreshDiscovery();
   res.json({
     id: "com.narucannon.custom",
-    version: "2.3.8",
+    version: "2.3.9",
     name: "NaruCannon",
     description: showDescription,
     logo: showArtwork,
@@ -584,7 +584,7 @@ app.get("/catalog/series/narucannon.json", (req, res) => {
 
 function absoluteThumbnail(req, value) {
   if (!value) return undefined;
-  return value.startsWith("/") ? `${req.protocol}://${req.get("host")}${value}` : value;
+  return value.startsWith("/") ? `${req.protocol}://${req.get("host")}${value}?v=2.3.9` : value;
 }
 
 // Distinct promotional artwork for NaruCannon's custom season groupings.
@@ -675,7 +675,34 @@ app.get("/meta/series/narucannon.json", async (req, res) => {
   }
 });
 
+// Stremio stream resource. Resolve the episode's actual Pixeldrain filesystem path
+// and return it as a playable MP4 URL. Pixeldrain supports HTTP byte ranges on this endpoint.
+app.get("/stream/series/:id.json", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const id = String(req.params.id || "");
+    if (!/^narucannon:(?:0|[1-9]|1[0-2]):[1-9][0-9]*$/.test(id)) {
+      return res.status(400).json({ streams: [], error: "Invalid NaruCannon episode ID" });
+    }
+    const episode = await findPixeldrainEpisode(id);
+    if (!episode || !episode.url) {
+      return res.status(404).json({ streams: [], error: "Episode file not found in the Pixeldrain library" });
+    }
+    return res.json({
+      streams: [{
+        name: "NaruCannon",
+        title: `${episode.title || id} · Pixeldrain`,
+        url: episode.url
+      }]
+    });
+  } catch (error) {
+    console.error("Stream lookup failed:", error);
+    return res.status(502).json({ streams: [], error: "Could not resolve the Pixeldrain episode" });
+  }
+});
+
 app.get("/thumbnail/:show/:episode", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
   try {
     const show = req.params.show;
     const episode = Number(req.params.episode);
@@ -920,6 +947,8 @@ async function runScan(season,key){
     out.textContent=(season===0?'Specials':'Season '+season)+': '+state.completed+'/'+state.total+' checked\n'+state.successful+' runtimes found; '+state.failed+' unavailable.\nRuntimes are being saved as they are found…';
   } while(!state.done);
   if(state.error)throw new Error(state.error);
+  const measured=state.results.filter(item=>item&&item.id&&item.runtime);
+  if(measured.length) await saveRuntimeResults(measured,key);
   return state;
 }
 scanBtn.addEventListener('click',async()=>{const c=credentials();if(!c)return;if(loadedSeason!==c.season){out.textContent='Load the episode list for this season first.';return;}scanBtn.disabled=true;loadBtn.disabled=true;scanBtn.textContent='Scanning…';try{const result=await runScan(c.season,c.key);out.textContent='Scan complete: '+result.successful+'/'+result.total+' runtimes found; '+result.failed+' unavailable.\nThe addon metadata has been updated automatically.';loadBtn.click();}catch(e){out.textContent='Scan failed: '+e.message;}finally{scanBtn.disabled=false;loadBtn.disabled=false;scanBtn.textContent='Scan this season';}});
@@ -941,7 +970,7 @@ async function restoreSavedRuntimes(){
 }
 const restoreBtn=document.createElement('button');restoreBtn.type='button';restoreBtn.textContent='Restore saved runtimes';scanAllBtn.insertAdjacentElement('beforebegin',restoreBtn);
 restoreBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}restoreBtn.disabled=true;try{const saved=JSON.parse(localStorage.getItem('narucannon-runtime-results-v1')||'{}');const r=await fetch('/admin/runtime-overrides',{method:'POST',headers:{'content-type':'application/json','x-runtime-scan-key':key},body:JSON.stringify({results:Object.entries(saved).map(([id,runtime])=>({id,runtime}))})});const d=await r.json();if(!r.ok)throw new Error(d.error||('HTTP '+r.status));out.textContent='Restored '+d.restored+' saved runtimes to the addon.'+(d.persisted?' Runtime file persisted on the server.':' Server file persistence unavailable; configure a mounted persistent disk.');}catch(e){out.textContent='Restore failed: '+e.message;}finally{restoreBtn.disabled=false;}});
-scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0;const seasons=[0,...Array.from({length:10},(_,i)=>i+3)];try{for(const season of seasons){const result=await runScan(season,key);total+=result.total;success+=result.successful;failed+=result.failed;summary.push((season===0?'Specials':'S'+season)+': '+result.successful+'/'+result.total+' runtimes found');}out.textContent='All scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' runtimes found; '+failed+' unavailable.\nEvery successful runtime has been saved automatically to the addon.';}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' unavailable.';}finally{scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
+scanAllBtn.addEventListener('click',async()=>{const key=keyEl.value.trim();if(!key){out.textContent='Enter your Render runtime scan key.';return;}scanAllBtn.disabled=true;scanBtn.disabled=true;loadBtn.disabled=true;restoreBtn.disabled=true;const summary=[];let total=0,success=0,failed=0;const seasons=Array.from({length:13},(_,i)=>i);try{for(const season of seasons){const result=await runScan(season,key);total+=result.total;success+=result.successful;failed+=result.failed;summary.push((season===0?'Specials':'S'+season)+': '+result.successful+'/'+result.total+' runtimes found');}out.textContent='All scans finished.\n'+summary.join('\n')+'\n\nTOTAL: '+success+'/'+total+' runtimes found; '+failed+' unavailable.\nEvery successful runtime has been saved automatically to the addon.';}catch(e){out.textContent='Stopped: '+e.message+'\n'+summary.join('\n')+'\nPartial total: '+success+'/'+total+' successful; '+failed+' unavailable.';}finally{scanAllBtn.disabled=false;loadBtn.disabled=false;restoreBtn.disabled=false;scanBtn.disabled=loadedSeason===null;}});
 restoreSavedRuntimes();
 </script></html>`);
 });
